@@ -1,0 +1,46 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'help_parser'
+
+OPTIONS = HelpParser['', <<~HELP]
+  Usage:
+    rubygems [:options+] <gem=GEM>
+  Options:
+    --field=FIELD \t Print a single field (e.g. version, authors, info)
+  Types:
+    GEM   /^[A-Za-z0-9_.-]+$/
+    FIELD /^[a-z_]+$/
+HELP
+
+# RubyGems API returns application/json.
+require 'json'
+require 'web_api'
+
+RUBYGEMS = WebApi.new('https://rubygems.org/api/v1/')
+RUBYGEMS.add(:gem, 'gems/')
+
+SUMMARY_FIELDS = %w[name version authors licenses homepage_uri info].freeze
+
+def format_value(value)
+  value.is_a?(Array) ? value.join(', ') : value.to_s
+end
+
+def print_gem(data, field)
+  if field
+    puts format_value(data.fetch(field))
+  else
+    SUMMARY_FIELDS.each do |key|
+      label = "#{key}:".ljust(13)
+      puts "#{label} #{format_value(data[key])}"
+    end
+  end
+end
+
+begin
+  data = RUBYGEMS.gem("#{OPTIONS.gem}.json")
+  print_gem(data, OPTIONS.field)
+rescue KeyError, WebApiMethod::ResponseError => e
+  warn e.message
+  exit 1
+end
