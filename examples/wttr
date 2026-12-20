@@ -1,0 +1,29 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'help_parser'
+
+OPTIONS = HelpParser['', <<~HELP]
+  Usage:
+    wttr [:options+] <location=LOCATION>+
+  Options:
+    --format=FORMAT \t Output format (default: 3; see wttr.in/:help)
+  Types:
+    LOCATION /^\\S+$/
+    FORMAT   /^.+$/
+HELP
+
+# wttr.in returns text/plain without needing JSON, Nokogiri, or CSV.
+require 'web_api'
+
+WTTR = WebApi.new('https://wttr.in/')
+WTTR.add(:forecast, '')
+
+begin
+  location = OPTIONS.location.join('+')
+  format_opt = OPTIONS.format || '3'
+  puts WTTR.forecast(location, data: { format: format_opt }).chomp
+rescue WebApiMethod::ResponseError => e
+  warn e.message
+  exit 1
+end
