@@ -16,11 +16,11 @@ OK
 OPTION_KEYS
 Open
 OpenSSL
+RESERVED_METHODS
 Request
 ResponseError
 Ruby33
 RuntimeError
-SCALAR_KEYS
 SSL
 String
 URI
@@ -29,6 +29,7 @@ VERIFY_NONE
 VERSION
 WebApi
 WebApiMethod
+_dump
 add
 append_query
 assign_uri
@@ -62,6 +63,7 @@ dispatch_no_body
 dump
 dump_payload
 dumper
+dynamic_endpoint
 empty
 encode_request
 escape
@@ -87,6 +89,8 @@ key
 keys
 lock
 map
+marshal_dump
+match
 merge
 merge_defaults
 merge_options
@@ -97,6 +101,7 @@ method_missing
 mkcol
 move
 n
+name
 net_http
 new
 none
@@ -114,6 +119,7 @@ post
 prepare
 private
 private_constant
+private_method_defined
 propfind
 proppatch
 public_send
@@ -137,8 +143,17 @@ sub
 symbol
 tap
 target
+to_a
+to_ary
+to_f
+to_hash
 to_i
+to_int
+to_io
+to_proc
+to_regexp
 to_s
+to_str
 trace
 type
 unknown

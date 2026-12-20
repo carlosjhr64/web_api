@@ -19,14 +19,17 @@ class WebApi
   }.freeze
 
   OPTION_KEYS = BASE_DEFAULTS.keys.freeze
-  SCALAR_KEYS = %i[type dumper parser verify_ssl].freeze
+  RESERVED_METHODS = %i[
+    to_a to_ary to_f to_hash to_i to_int to_io to_proc to_regexp to_str
+    marshal_dump _dump
+  ].freeze
 
   # :reek:Attribute
   attr_accessor :strict
 
   # :reek:BooleanParameter
   def respond_to_missing?(symbol, include_private = false)
-    !@strict || @webmethods.key?(symbol) || super
+    @webmethods.key?(symbol) || dynamic_endpoint?(symbol) || super
   end
 
   def initialize(base = '', **opts, &block)
@@ -38,7 +41,7 @@ class WebApi
 
   def method_missing(symbol, extension = '', **opts, &)
     unless @webmethods.key?(symbol)
-      super if @strict
+      super unless dynamic_endpoint?(symbol)
       add(symbol)
     end
     extension, call_opts = normalize_call(extension, opts)
@@ -55,6 +58,13 @@ class WebApi
   end
 
   private
+
+  def dynamic_endpoint?(symbol)
+    return false if @strict || RESERVED_METHODS.include?(symbol)
+    return false if self.class.private_method_defined?(symbol)
+
+    /\A[a-zA-Z_]\w*\z/.match?(symbol.name)
+  end
 
   # :reek:UtilityFunction
   def validate_options(opts)
@@ -73,7 +83,7 @@ class WebApi
 
   def merge_defaults(opts)
     @defaults.slice(*OPTION_KEYS).merge(
-      opts.slice(*SCALAR_KEYS),
+      opts.slice(:type, :dumper, :parser, :verify_ssl),
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )

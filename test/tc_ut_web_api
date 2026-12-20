@@ -38,10 +38,24 @@ class TestWebApi < Test::Unit::TestCase
   def test_respond_to_missing_predicate
     api = WebApi.new(BASE, dumper: :none)
     assert_respond_to api, :anything
+    assert_not_respond_to api, :to_ary
+    assert_not_respond_to api, :to_hash
+    assert_not_respond_to api, :validate_options
     api.strict = true
     assert_not_respond_to api, :anything
     api.add(:known)
     assert_respond_to api, :known
+  end
+
+  def test_dynamic_endpoint_predicate
+    api = WebApi.new(BASE, dumper: :none)
+    assert_equal [api], Array(api)
+    assert_nil String.try_convert(api)
+    assert_nil Hash.try_convert(api)
+    assert_raise(TypeError) { Integer(api) }
+    assert_raise(NoMethodError) { api.validate_options }
+    assert_raise(NoMethodError) { api.valid? }
+    assert_raise(NoMethodError) { api.token = 'x' }
   end
 
   def test_add
