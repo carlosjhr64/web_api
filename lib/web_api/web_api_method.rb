@@ -1,150 +1,186 @@
-# rubocop:disable Style/FrozenStringLiteralComment
-# :reek:IrresponsibleModule
-# :reek:TooManyInstanceVariables
+# frozen_string_literal: true
+
+# Encapsulates a single configured WebApi endpoint and executes HTTP requests.
 class WebApiMethod
-  # :reek:IrresponsibleModule
+  # Raised when an HTTP response returns a non-2xx status code.
   class ResponseError < ::RuntimeError
+    OK = 200..299
+
+    attr_reader :code, :body
+
+    def initialize(message, code: nil, body: nil)
+      super(message)
+      @code = code
+      @body = body
+    end
+
+    def self.verify!(response)
+      code = response.code.to_i
+      body = response.body
+      return body if OK.cover?(code)
+
+      raise new(response.message, code:, body:)
+    end
   end
-  # :reek:IrresponsibleModule
-  # rubocop:disable-next Layout/EmptyLineBetweenDefs
+
+  # Raised when a request specifies an unsupported HTTP verb.
   class UnsupportedMethodError < ::RuntimeError
   end
 
-  OK = 200..299
-
-  # Escapes value's string representation for query string use.
-  # :reek:UncommunicativeParameterName
-  # rubocop:disable-next Naming/MethodParameterName
-  # rubocop:disable-next Layout/SpaceBeforeBlockBraces
-  # rubocop:disable-next Layout/SpaceInsideBlockBraces, Style/FormatString
-  # rubocop:disable-next Style/StringLiterals, Layout/SpaceAfterComma
-  # rubocop:disable-next Style/ItBlockParameter
-  def escape(s)
-    # Contraction of ERB#url_encode method
-    s.to_s.b.gsub(/[^\w\-.~]/n){sprintf("%%%02X",_1.unpack1("C"))}
-  end
-
-  # :reek:FeatureEnvy
-  # rubocop:disable-next Naming/MethodParameterName, Style/InverseMethods
-  # rubocop:disable-next Layout/SpaceBeforeBlockBraces
-  # rubocop:disable-next Layout/SpaceInsideBlockBraces
-  # rubocop:disable-next Style/ItBlockParameter, Style/NumberedParametersLimit
-  def query_string(ah)
-    case ah
-    when Array
-      ah.select{!_1.empty?}.map{query_string _1}.join('&')
-    when Hash
-      ah.map{"#{_1}=#{escape _2}"}.join('&')
-    else
-      ah.to_s
-    end
+  # :reek:LongParameterList
+  # rubocop:disable-next Metrics/ParameterLists
+  def initialize(target, type, data, header, dumper, parser, &block)
+    @target = target
+    @defaults = { type:, data:, header:, dumper:, parser: }
+    @block = block
   end
 
   # :reek:LongParameterList
-  # rubocop:disable-next Metrics/ParameterLists, Style/ParallelAssignment
-  # rubocop:disable-next Layout/AssignmentIndentation, Layout/ExtraSpacing
-  def initialize(target, type, data, header, dumper, parser, &block)
-    @target, @type, @data, @header, @dumper, @parser, @block =
-     target,  type,  data,  header,  dumper,  parser,  block
+  # rubocop:disable-next Metrics/ParameterLists
+  def run(extension, type, data, header, dumper, parser, &)
+    opts = merge_options(type:, data:, header:, dumper:, parser:)
+    req = build_request(extension, opts, &)
+    body, content_type = req.perform
+    parse_body(body, content_type, opts[:parser])
   end
 
-  # uri_parse(request: CRStruct) -> N/A
-  # Expects request to have url, data, type, and dumper.
-  # Sets the request's scheme, host, port, uri, and payload
-  # :reek:DuplicateMethodCall
-  # :reek:FeatureEnvy
-  # :reek:TooManyStatements
-  # rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength
-  # rubocop:disable-next Style/ConditionalAssignment, Layout/SpaceAroundOperators
-  # rubocop:disable-next Lint/AssignmentInCondition, Style/AndOr
-  # rubocop:disable-next Style/ParallelAssignment, Layout/AssignmentIndentation
-  # rubocop:disable-next Layout/ExtraSpacing
-  def uri_parse(request)
-    uri = URI.parse(request.url)
-    request_uri = uri.request_uri
-    payload = ''
-    unless request.data.empty?
-      if request.type == :post
-        if dumper=request.dumper and (dumper!=:none)
-          payload = dumper.call(request.data)
-        else
-          payload = query_string(request.data)
-        end
-      else
-        payload = query_string(request.data)
-        request_uri += (uri.query ? '&' : '?') + payload
-      end
-    end
-    request.scheme, request.host, request.port, request.uri, request.payload =
-        uri.scheme,     uri.host,     uri.port, request_uri,         payload
+  private
+
+  # :reek:UtilityFunction
+  def parse_body(body, content_type, parser)
+    callable = parser.is_a?(Hash) ? parser[content_type] : parser
+    callable && callable != :none ? callable.call(body) : body
   end
 
   # :reek:ControlParameter
-  # :reek:LongParameterList
-  # :reek:TooManyStatements
-  # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity
-  # rubocop:disable-next Metrics/MethodLength, Metrics/PerceivedComplexity
-  # rubocop:disable-next Metrics/ParameterLists, Layout/SpaceAroundOperators
-  # rubocop:disable-next Style/SafeNavigation, Style/AndOr, Style/RedundantReturn
-  def run(extension, type, data, header, dumper, parser, &block)
-    request        = CRStruct::Open.new
-    request.url    = @target+extension
-    request.type   = type || @type
-    request.data   = @data.merge(data)
-    request.header = @header.merge(header)
-    request.dumper = dumper || @dumper
-
-    parser ||= @parser
-    block  ||= @block
-
-    uri_parse(request)
-    block.call(request) if block
-
-    body, content = http_response_body(request)
-    parser = parser[content]   if parser.is_a? Hash
-    body   = parser.call(body) if parser and parser!=:none
-    return body
+  def build_request(extension, opts, &block)
+    req = Request.new(@target + extension, opts)
+    req.prepare
+    (block || @block)&.call(req.data_struct)
+    req
   end
 
-  # :reek:DuplicateMethodCall
-  # :reek:FeatureEnvy
-  # rubocop:disable-next Style/StderrPuts, Style/RedundantReturn
-  # rubocop:disable-next Layout/SpaceAfterComma
-  def http_response_body(request)
-    response = http_response(request)
-    unless OK === response.code.to_i
-      $stderr.puts response.code
-      $stderr.puts response.body
-      raise ResponseError, response.message
-    end
-    return response.body, response['content-type'].sub(/;.*$/,'')
+  def merge_options(opts)
+    @defaults.merge(
+      opts.slice(:type, :dumper, :parser).compact,
+      data: @defaults[:data].merge(opts[:data]),
+      header: @defaults[:header].merge(opts[:header])
+    )
+  end
+end
+
+# Prepares and executes an HTTP request for WebApiMethod.
+# rubocop:disable-next Style/ClassAndModuleChildren, Style/OneClassPerFile
+class WebApiMethod::Request
+  NO_BODY_METHODS = %i[get delete head copy move options trace].freeze
+  BODY_METHODS = %i[post put patch lock unlock mkcol propfind proppatch].freeze
+
+  attr_reader :data_struct
+
+  def initialize(url, opts)
+    @data_struct = CRStruct::Open.new
+    @data_struct.url = url
+    @data_struct.type = opts[:type]
+    @data_struct.data = opts[:data]
+    @data_struct.header = opts[:header]
+    @data_struct.dumper = opts[:dumper]
   end
 
-  # :reek:DuplicateMethodCall
-  # :reek:FeatureEnvy
-  # rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength
-  # rubocop:disable-next Layout/MultilineMethodCallIndentation
-  # rubocop:disable-next Layout/ArgumentAlignment
-  def http_response(request)
-    http = net_http(request)
-    case request.type
-    when :get, :delete, :head, :copy, :move, :options, :trace
-      http.method(request.type).call request.uri, request.header
-    when :post, :patch, :lock, :unlock, :mkcol, :propfind, :proppatch
-      http.method(request.type)
-        .call request.uri, request.payload, request.header
-    else
-      raise UnsupportedMethodError,
-        "Method type #{type}(#{type.class}) not supported by WebApi."
-    end
+  def perform
+    response = http_response
+    body = WebApiMethod::ResponseError.verify!(response)
+    [body, content_type(response)]
+  end
+
+  def prepare
+    uri = URI.parse(@data_struct.url)
+    request_uri, payload = encode_request(uri)
+    assign_uri(uri, request_uri, payload)
+  end
+
+  private
+
+  def assign_uri(uri, request_uri, payload)
+    @data_struct.scheme = uri.scheme
+    @data_struct.host = uri.host
+    @data_struct.port = uri.port
+    @data_struct.uri = request_uri
+    @data_struct.payload = payload
+  end
+
+  def http_response
+    type = @data_struct.type
+    return dispatch_no_body(type) if NO_BODY_METHODS.include?(type)
+    return dispatch_body(type) if BODY_METHODS.include?(type)
+
+    raise WebApiMethod::UnsupportedMethodError,
+          "Method type #{type}(#{type.class}) not supported by WebApi."
   end
 
   # :reek:UtilityFunction
-  # rubocop:disable-next Layout/SpaceAroundOperators, Style/RedundantReturn
-  def net_http(request)
-    http = Net::HTTP.new(request.host, request.port)
-    http.use_ssl = request.scheme=='https'
-    return http
+  def content_type(response)
+    response['content-type'].to_s.sub(/;.*$/, '')
+  end
+
+  def dispatch_no_body(type)
+    net_http.public_send(type, @data_struct.uri, @data_struct.header)
+  end
+
+  def dispatch_body(type)
+    net_http.public_send(
+      type, @data_struct.uri, @data_struct.payload, @data_struct.header
+    )
+  end
+
+  def net_http
+    http = Net::HTTP.new(@data_struct.host, @data_struct.port)
+    http.use_ssl = @data_struct.scheme == 'https'
+    http
+  end
+
+  def encode_request(uri)
+    req_uri = uri.request_uri
+    data = @data_struct.data
+    return [req_uri, ''] if data.empty?
+    return [req_uri, dump_payload(data)] if body_method?
+
+    append_query(uri, req_uri, query_string(data))
+  end
+
+  def body_method?
+    BODY_METHODS.include?(@data_struct.type)
+  end
+
+  # :reek:UtilityFunction
+  def append_query(uri, req_uri, payload)
+    sep = uri.query ? '&' : '?'
+    ["#{req_uri}#{sep}#{payload}", payload]
+  end
+
+  def dump_payload(data)
+    dumper = @data_struct.dumper
+    dumper && dumper != :none ? dumper.call(data) : query_string(data)
+  end
+
+  def query_string(value)
+    case value
+    when Array
+      value.reject(&:empty?).map { query_string(it) }.join('&')
+    when Hash
+      value.map { |key, val| "#{key}=#{escape(val)}" }.join('&')
+    else
+      value.to_s
+    end
+  end
+
+  # Escapes value's string representation for query string use.
+  # :reek:UtilityFunction
+  def escape(value)
+    # Contraction of ERB#url_encode method
+    value.to_s.b.gsub(/[^\w\-.~]/n) do |char|
+      format('%%%<byte>02X', byte: char.unpack1('C'))
+    end
   end
 end
-# rubocop:enable Style/FrozenStringLiteralComment
+
+WebApiMethod.private_constant :Request
