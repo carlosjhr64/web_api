@@ -27,21 +27,17 @@ class WebApiMethod
   class UnsupportedMethodError < ::RuntimeError
   end
 
-  # :reek:LongParameterList
-  # rubocop:disable-next Metrics/ParameterLists
-  def initialize(target, type, data, header, dumper, parser, &block)
+  def initialize(target, opts, &block)
     @target = target
-    @defaults = { type:, data:, header:, dumper:, parser: }
+    @defaults = opts
     @block = block
   end
 
-  # :reek:LongParameterList
-  # rubocop:disable-next Metrics/ParameterLists
-  def run(extension, type, data, header, dumper, parser, &)
-    opts = merge_options(type:, data:, header:, dumper:, parser:)
-    req = build_request(extension, opts, &)
+  def run(extension, opts = {}, &)
+    merged = merge_options(opts)
+    req = build_request(extension, merged, &)
     body, content_type = req.perform
-    parse_body(body, content_type, opts[:parser])
+    parse_body(body, content_type, merged[:parser])
   end
 
   private
@@ -63,8 +59,8 @@ class WebApiMethod
   def merge_options(opts)
     @defaults.merge(
       opts.slice(:type, :dumper, :parser).compact,
-      data: @defaults[:data].merge(opts[:data]),
-      header: @defaults[:header].merge(opts[:header])
+      data: @defaults[:data].merge(opts[:data] || {}),
+      header: @defaults[:header].merge(opts[:header] || {})
     )
   end
 end

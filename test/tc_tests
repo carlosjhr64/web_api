@@ -4,24 +4,27 @@
 require 'test/unit'
 require 'web_api'
 
+# Quick sanity tests for WebApi.
 class Tests < Test::Unit::TestCase
-  # rubocop:disable-next Metrics/MethodLength, Style/GuardClause
-  # rubocop:disable-next Style/SafeNavigation, Style/StringLiterals
-  # rubocop:disable-next Layout/ExtraSpacing, Layout/SpaceAroundOperators
-  # rubocop:disable-next Layout/SpaceInsideHashLiteralBraces
-  # rubocop:disable-next Layout/SpaceInsideParens
+  BASE = 'https://api.site.org/path-to-base/'
+  HEADER = { Authorization: 'Bearer ABC123XYZ' }.freeze
+
   def test_quick
-    webapi = nil
-    assert_nothing_raised do
-      webapi = WebApi.new "https://api.site.org/path-to-base/", dumper: :none, header: {Authorization: "Bearer ABC123XYZ"}
-      webapi.add(:resource, type: :post)
+    webapi = WebApi.new(BASE, dumper: :none, header: HEADER)
+    webapi.add(:resource, type: :post)
+    webapi.resource({ 'a' => 1, 'b' => 2 }) do |request|
+      assert_equal '/path-to-base/resource', request.uri
+      assert_equal 'a=1&b=2', request.payload
+      break
     end
-    if webapi
-      webapi.resource( {"a"=>1, "b"=>2} ) do |request|
-        assert_equal '/path-to-base/resource',  request.uri
-        assert_equal 'a=1&b=2', request.payload
-        break
-      end
-    end
+    assert_lazy_autoloads
+  end
+
+  private
+
+  def assert_lazy_autoloads
+    assert_equal 'json', Object.autoload?(:JSON)
+    assert_equal 'csv', Object.autoload?(:CSV)
+    assert_equal 'nokogiri', Object.autoload?(:Nokogiri)
   end
 end

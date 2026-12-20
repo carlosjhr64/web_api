@@ -1,90 +1,79 @@
-# rubocop:disable Style/FrozenStringLiteralComment
-# :reek:DataClump
-# :reek:IrresponsibleModule
-# :reek:MissingSafeMethod
-# :reek:TooManyInstanceVariables
+# frozen_string_literal: true
+
+# Client for building and invoking HTTP endpoints with shared defaults.
 class WebApi
-  # rubocop:disable-next Style/ClassMethods, Naming/AccessorMethodName
-  # rubocop:disable-next Style/TernaryParentheses, Layout/SpaceAroundOperators
-  def WebApi.get_dumper
-    (defined? JSON)? JSON.method(:dump) : :none
+  DEFAULT_DUMPER = ->(data) { JSON.dump(data) }
+  DEFAULT_PARSERS = {
+    'application/json' => ->(body) { JSON.parse(body) },
+    'text/csv' => ->(body) { CSV.parse(body) },
+    'text/html' => ->(body) { Nokogiri::HTML.parse(body) }
+  }.tap { it.default = :none }.freeze
+
+  BASE_DEFAULTS = {
+    type: :get,
+    data: {}.freeze,
+    header: {}.freeze,
+    dumper: DEFAULT_DUMPER,
+    parser: DEFAULT_PARSERS
+  }.freeze
+
+  OPTION_KEYS = BASE_DEFAULTS.keys.freeze
+
+  # :reek:Attribute
+  attr_accessor :strict
+
+  # :reek:BooleanParameter
+  def respond_to_missing?(symbol, include_private = false)
+    !@strict || @webmethods.key?(symbol) || super
   end
 
-  # rubocop:disable-next Style/ClassMethods, Naming/AccessorMethodName
-  # rubocop:disable-next Style/RedundantReturn
-  def WebApi.get_parsers
-    parsers = Hash.new :none
-    parsers['application/json'] = JSON.method(:parse)    if defined? JSON
-    parsers['text/csv']  = CSV.method(:parse)            if defined? CSV
-    parsers['text/html'] = Nokogiri::HTML.method(:parse) if defined? Nokogiri
-    return parsers
-  end
-
-  # :reek:LongParameterList
-  # rubocop:disable-next Metrics/ParameterLists, Style/ParallelAssignment
-  # rubocop:disable-next Layout/AssignmentIndentation, Layout/ExtraSpacing
-  def initialize(base =  '',
-                 type:   :get,
-                 data:   {},
-                 header: {},
-                 dumper: WebApi.get_dumper,
-                 parser: WebApi.get_parsers,
-                 &block)
-    @base, @type, @data, @header, @dumper, @parser, @block =
-     base,  type,  data,  header,  dumper,  parser,  block
+  def initialize(base = '', **opts, &block)
+    @defaults = BASE_DEFAULTS.merge(validate_options(opts), base:)
+    @block = block
     @strict = false
     @webmethods = {}
   end
 
-  # :reek:BooleanParameter
-  # :reek:UncommunicativeParameterName
-  # rubocop:disable-next Naming/MethodParameterName
-  # rubocop:disable-next Style/OptionalBooleanParameter
-  def strict!(t = true)
-    @strict = t
+  def method_missing(symbol, extension = '', **opts, &)
+    unless @webmethods.key?(symbol)
+      super if @strict
+      add(symbol)
+    end
+    extension, call_opts = normalize_call(extension, opts)
+    @webmethods[symbol].run(extension, call_opts, &)
   end
 
   # :reek:ControlParameter
-  # :reek:LongParameterList
-  # rubocop:disable-next Metrics/ParameterLists, Layout/ExtraSpacing
-  # rubocop:disable-next Layout/ParameterAlignment, Layout/SpaceAroundOperators
-  # rubocop:disable-next Style/RedundantParentheses
-  def add(method, target =  method.to_s,
-                  type:   @type,
-                  data:   {},
-                  header: {},
-                  dumper: @dumper,
-                  parser: @parser,
-                  &block)
-    @webmethods[method] = WebApiMethod.new(@base+target,
-                                           type,
-                                           @data.merge(data),
-                                           @header.merge(header),
-                                           dumper,
-                                           parser,
-                                           &(block || @block))
+  def add(method, target = method.to_s, **opts, &block)
+    merged = merge_defaults(validate_options(opts))
+    hook = block || @block
+    @webmethods[method] = WebApiMethod.new(
+      @defaults[:base] + target, merged, &hook
+    )
   end
 
-  # :reek:LongParameterList
-  # rubocop:disable-next Style/MissingRespondToMissing, Metrics/ParameterLists
-  # rubocop:disable-next Layout/SpaceBeforeComma, Layout/ExtraSpacing
-  # rubocop:disable-next Layout/ParameterAlignment, Style/ArgumentsForwarding
-  # rubocop:disable-next Style/PreferredHashMethods, Style/ParallelAssignment
-  def method_missing(symbol , extension =  '',
-                              type:   nil,
-                              data:   {},
-                              header: {},
-                              dumper: nil,
-                              parser: nil,
-                              &block)
-    unless @webmethods.has_key? symbol
-      super if @strict
-      add symbol
-    end
-    # user passed data as first argument?
-    extension, data = '', extension unless extension.is_a? String
-    @webmethods[symbol].run(extension, type, data, header, dumper, parser,
-                            &block)
+  private
+
+  # :reek:UtilityFunction
+  def validate_options(opts)
+    unknown = (opts.keys - OPTION_KEYS).join(', ')
+    raise ArgumentError, "unknown keywords: #{unknown}" unless unknown.empty?
+
+    opts
+  end
+
+  def normalize_call(extension, opts)
+    validated = validate_options(opts)
+    return [extension, validated] if extension.is_a?(String)
+
+    ['', validated.merge(data: extension)]
+  end
+
+  def merge_defaults(opts)
+    @defaults.slice(*OPTION_KEYS).merge(
+      opts.slice(:type, :dumper, :parser),
+      data: @defaults[:data].merge(opts[:data] || {}),
+      header: @defaults[:header].merge(opts[:header] || {})
+    )
   end
 end
-# rubocop:enable Style/FrozenStringLiteralComment
