@@ -1,0 +1,44 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'help_parser'
+
+OPTIONS = HelpParser['', <<~HELP]
+  Usage:
+    wiktionary [:options+] <word=WORD>
+  Options:
+    --limit=INT \t Max definitions to print (default: 3)
+  Types:
+    WORD /^[A-Za-z0-9_-]+$/
+    INT  /^[1-9]\\d*$/
+HELP
+
+# Wiktionary returns text/html, parsed via Nokogiri.
+require 'nokogiri'
+require 'web_api'
+
+WIKTIONARY = WebApi.new(
+  'https://en.wiktionary.org/wiki/',
+  header: { 'User-Agent' => 'WebApiRubyExample/1.0' }
+)
+WIKTIONARY.add(:entry, '')
+
+SELECTOR = '#mw-content-text .mw-parser-output > ol > li'
+
+def definitions(doc, limit)
+  doc.css(SELECTOR).filter_map do |item|
+    item.text.lines.map(&:strip).find { !it.empty? }
+  end.first(limit)
+end
+
+begin
+  doc = WIKTIONARY.entry(OPTIONS.word)
+  limit = (OPTIONS.limit || 3).to_i
+  puts doc.at_css('h1')&.text
+  definitions(doc, limit).each_with_index do |line, idx|
+    puts "#{idx + 1}. #{line}"
+  end
+rescue WebApiMethod::ResponseError => e
+  warn e.message
+  exit 1
+end
