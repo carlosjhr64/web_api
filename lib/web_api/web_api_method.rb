@@ -58,7 +58,7 @@ class WebApiMethod
 
   def merge_options(opts)
     @defaults.merge(
-      opts.slice(:type, :dumper, :parser).compact,
+      opts.slice(:type, :dumper, :parser, :verify_ssl).compact,
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )
@@ -80,6 +80,7 @@ class WebApiMethod::Request
     @data_struct.data = opts[:data]
     @data_struct.header = opts[:header]
     @data_struct.dumper = opts[:dumper]
+    @verify_ssl = opts.fetch(:verify_ssl, true)
   end
 
   def perform
@@ -130,7 +131,10 @@ class WebApiMethod::Request
 
   def net_http
     http = Net::HTTP.new(@data_struct.host, @data_struct.port)
-    http.use_ssl = @data_struct.scheme == 'https'
+    return http unless @data_struct.scheme == 'https'
+
+    http.use_ssl = true
+    http.verify_mode = OpenSSL::SSL::VERIFY_NONE unless @verify_ssl
     http
   end
 

@@ -14,10 +14,12 @@ class WebApi
     data: {}.freeze,
     header: {}.freeze,
     dumper: DEFAULT_DUMPER,
-    parser: DEFAULT_PARSERS
+    parser: DEFAULT_PARSERS,
+    verify_ssl: true
   }.freeze
 
   OPTION_KEYS = BASE_DEFAULTS.keys.freeze
+  SCALAR_KEYS = %i[type dumper parser verify_ssl].freeze
 
   # :reek:Attribute
   attr_accessor :strict
@@ -71,7 +73,7 @@ class WebApi
 
   def merge_defaults(opts)
     @defaults.slice(*OPTION_KEYS).merge(
-      opts.slice(:type, :dumper, :parser),
+      opts.slice(*SCALAR_KEYS),
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )

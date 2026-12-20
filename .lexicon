@@ -15,13 +15,17 @@ Nokogiri
 OK
 OPTION_KEYS
 Open
+OpenSSL
 Request
 ResponseError
 Ruby33
 RuntimeError
+SCALAR_KEYS
+SSL
 String
 URI
 UnsupportedMethodError
+VERIFY_NONE
 VERSION
 WebApi
 WebApiMethod
@@ -62,6 +66,7 @@ empty
 encode_request
 escape
 extension
+fetch
 format
 freeze
 get
@@ -147,4 +152,6 @@ validate_options
 validated
 value
 verify
+verify_mode
+verify_ssl
 webmethods
