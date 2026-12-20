@@ -1,6 +1,8 @@
 source 'https://rubygems.org'
 ## runtime ##
 gem 'crstruct'
+gem 'csv'
+gem 'nokogiri'
 ## development ##
 gem 'colora'
 gem 'colorize'
@@ -8,7 +10,6 @@ gem 'cucumber'
 gem 'help_parser'
 gem 'irbtools'
 gem 'neovim'
-gem 'nokogiri'
 gem 'parser'
 gem 'reek'
 gem 'ripper-tags'

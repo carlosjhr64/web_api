@@ -13,7 +13,6 @@ OPTIONS = HelpParser['', <<~HELP]
 HELP
 
 # IANA HTTP status codes registry returns text/csv.
-require 'csv'
 require 'web_api'
 
 IANA = WebApi.new('https://www.iana.org/assignments/http-status-codes/')

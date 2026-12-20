@@ -24,6 +24,7 @@ GEM
     core_docs (0.9.13)
       yard (~> 0.9.11)
     crstruct (2.0.261220)
+    csv (3.3.7)
     cucumber (12.0.1)
       base64 (~> 0.2)
       builder (~> 3.2)
@@ -242,6 +243,7 @@ DEPENDENCIES
   colora
   colorize
   crstruct
+  csv
   cucumber
   help_parser
   irbtools

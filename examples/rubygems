@@ -14,7 +14,6 @@ OPTIONS = HelpParser['', <<~HELP]
 HELP
 
 # RubyGems API returns application/json.
-require 'json'
 require 'web_api'
 
 RUBYGEMS = WebApi.new('https://rubygems.org/api/v1/')
