@@ -1,33 +1,30 @@
 Gem::Specification.new do |s|
-
+  ## INFO ##
   s.name     = 'web_api'
-  s.version  = '2.0.221220'
-
+  s.version  = '2.0.261220'
   s.homepage = 'https://github.com/carlosjhr64/web_api'
-
   s.author   = 'CarlosJHR64'
   s.email    = 'carlosjhr64@gmail.com'
-
-  s.date     = '2022-12-20'
+  s.date     = '2026-12-20'
   s.licenses = ['MIT']
-
-  s.description = <<DESCRIPTION
-Ruby library for web API's.
-DESCRIPTION
-
-  s.summary = <<SUMMARY
-Ruby library for web API's.
-SUMMARY
-
+  ## DESCRIPTION ##
+  s.summary  = <<~SUMMARY
+    Ruby library for web API's.
+  SUMMARY
+  s.description = <<~DESCRIPTION
+    Ruby library for web API's.
+  DESCRIPTION
+  ## FILES ##
   s.require_paths = ['lib']
-  s.files = %w(
-README.md
-lib/web_api.rb
-lib/web_api/web_api.rb
-lib/web_api/web_api_method.rb
-  )
-
-  s.add_runtime_dependency 'crstruct', '~> 1.0', '>= 1.0.221218'
-  s.requirements << 'ruby: ruby 3.1.2p20 (2022-04-12 revision 4491bb740a) [aarch64-linux]'
-
+  s.files = %w[
+    .version
+    CREDITS.md
+    README.md
+    lib/web_api.rb
+    lib/web_api/web_api.rb
+    lib/web_api/web_api_method.rb
+  ]
+  ## REQUIREMENTS ##
+  s.add_runtime_dependency 'crstruct', '~> 2.0', '>= 2.0.261220'
+  s.required_ruby_version = '~> 4.0', '>= 4.0.0'
 end

@@ -1,6 +1,17 @@
 source 'https://rubygems.org'
 ## runtime ##
-gem 'help_parser'
+gem 'crstruct'
 ## development ##
+gem 'colora'
+gem 'colorize'
+gem 'cucumber'
+gem 'help_parser'
+gem 'irbtools'
 gem 'neovim'
+gem 'nokogiri'
+gem 'parser'
+gem 'reek'
+gem 'ripper-tags'
+gem 'rubocop'
+gem 'test-unit'
 gem 'wile'
