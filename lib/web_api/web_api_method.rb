@@ -80,7 +80,7 @@ class WebApiMethod::Request
     @data_struct.url = url
     @data_struct.type = opts[:type]
     @data_struct.data = opts[:data]
-    @data_struct.header = opts[:header]
+    @data_struct.header = opts[:header].dup
     @data_struct.dumper = opts[:dumper]
     @verify_ssl = opts.fetch(:verify_ssl, true)
   end
@@ -144,13 +144,11 @@ class WebApiMethod::Request
     req_uri = uri.request_uri
     data = @data_struct.data
     return [req_uri, ''] if data.empty?
-    return [req_uri, dump_payload(data)] if body_method?
+    if BODY_METHODS.include?(@data_struct.type)
+      return [req_uri, dump_payload(data)]
+    end
 
     append_query(uri, req_uri, query_string(data))
-  end
-
-  def body_method?
-    BODY_METHODS.include?(@data_struct.type)
   end
 
   # :reek:UtilityFunction
@@ -161,7 +159,22 @@ class WebApiMethod::Request
 
   def dump_payload(data)
     dumper = @data_struct.dumper
-    dumper && dumper != :none ? dumper.call(data) : query_string(data)
+    if dumper && dumper != :none
+      if dumper == WebApi::DEFAULT_DUMPER
+        default_content_type('application/json')
+      end
+      dumper.call(data)
+    else
+      default_content_type('application/x-www-form-urlencoded')
+      query_string(data)
+    end
+  end
+
+  def default_content_type(media_type)
+    header = @data_struct.header
+    return if header.keys.any? { it.to_s.casecmp?('content-type') }
+
+    header['Content-Type'] = media_type
   end
 
   def query_string(data)

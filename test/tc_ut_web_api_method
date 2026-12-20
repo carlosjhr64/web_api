@@ -78,11 +78,23 @@ class TestWebApiMethod < Test::Unit::TestCase
     post_req = capture_run(method, '', data: { 'a' => 1, 'b' => 2 })
     put_req = capture_run(method, '/1', type: :put, data: { 'x' => 9 })
     assert_equal ['DUMP:a,b', 'DUMP:x'], [post_req.payload, put_req.payload]
+    assert_nil post_req.header['Content-Type']
   end
 
   def test_run_post_without_dumper
     req = capture_run(build_method(type: :post), '', data: { 'a' => '1' })
     assert_equal ['/items', 'a=1'], [req.uri, req.payload]
+    assert_equal 'application/x-www-form-urlencoded',
+                 req.header['Content-Type']
+  end
+
+  def test_run_post_default_json_content_type
+    method = build_method(type: :post, dumper: WebApi::DEFAULT_DUMPER)
+    req = capture_run(method, '', data: { 'a' => 1 })
+    assert_equal 'application/json', req.header['Content-Type']
+    custom = capture_run(method, '', data: { 'a' => 1 },
+                                     header: { 'content-type' => 'text/plain' })
+    assert_equal({ 'content-type' => 'text/plain' }, custom.header)
   end
 
   def test_run_http_dispatch_and_parse

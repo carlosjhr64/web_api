@@ -31,6 +31,7 @@ WebApi
 WebApiMethod
 _dump
 add
+any
 append_query
 assign_uri
 attr_accessor
@@ -40,12 +41,12 @@ b
 base
 block
 body
-body_method
 build_request
 byte
 call
 call_opts
 callable
+casecmp
 char
 class
 code
@@ -56,6 +57,7 @@ cover
 data
 data_struct
 default
+default_content_type
 defaults
 delete
 dispatch_body
@@ -63,6 +65,7 @@ dispatch_no_body
 dump
 dump_payload
 dumper
+dup
 dynamic_endpoint
 empty
 encode_request
@@ -91,6 +94,7 @@ lock
 map
 marshal_dump
 match
+media_type
 merge
 merge_defaults
 merge_options

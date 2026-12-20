@@ -59,16 +59,15 @@ class TestWebApi < Test::Unit::TestCase
   end
 
   def test_add
-    api = WebApi.new(
-      BASE, data: { 'a' => '1' }, header: { 'H1' => 'x' }, dumper: :none
-    )
+    api = WebApi.new(BASE, data: { 'a' => '1' }, header: { 'H1' => 'x' },
+                           dumper: :none)
     api.add(:items, 'things/', type: :post, data: { 'b' => '2' },
                                header: { 'H2' => 'y' })
     req = capture_request(api, :items, '42')
-    assert_equal '/v1/things/42', req.uri
-    assert_equal :post, req.type
+    assert_equal ['/v1/things/42', :post], [req.uri, req.type]
     assert_equal({ 'a' => '1', 'b' => '2' }, req.data)
-    assert_equal({ 'H1' => 'x', 'H2' => 'y' }, req.header)
+    assert_equal 'application/x-www-form-urlencoded', req.header['Content-Type']
+    assert_equal %w[x y], [req.header['H1'], req.header['H2']]
   end
 
   def test_method_missing_auto_adds
