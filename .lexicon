@@ -1,5 +1,4 @@
 ArgumentError
-Array
 BASE_DEFAULTS
 BODY_METHODS
 CRStruct
@@ -117,7 +116,6 @@ put
 query
 query_string
 raise
-reject
 req
 req_uri
 request_uri

@@ -158,15 +158,8 @@ class WebApiMethod::Request
     dumper && dumper != :none ? dumper.call(data) : query_string(data)
   end
 
-  def query_string(value)
-    case value
-    when Array
-      value.reject(&:empty?).map { query_string(it) }.join('&')
-    when Hash
-      value.map { |key, val| "#{key}=#{escape(val)}" }.join('&')
-    else
-      value.to_s
-    end
+  def query_string(data)
+    data.map { |key, val| "#{key}=#{escape(val)}" }.join('&')
   end
 
   # Escapes value's string representation for query string use.

@@ -1,0 +1,109 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative 'test_helper'
+require 'web_api'
+
+# Unit tests for WebApi.
+class TestWebApi < Test::Unit::TestCase
+  include TestModule
+
+  BASE = 'https://api.example.org/v1/'
+
+  def test_coverage = coverage(WebApi)
+
+  def test_initialize
+    api = WebApi.new(BASE, header: { 'X-App' => 'test' }, dumper: :none)
+    assert_equal false, api.strict
+    assert_match(/\A\d+\.\d+\.\d+\z/, WebApi::VERSION)
+  end
+
+  def test_initialize_unknown_keyword
+    assert_raise(ArgumentError) { WebApi.new(BASE, bogus: 1) }
+  end
+
+  def test_strict
+    api = WebApi.new(BASE, dumper: :none)
+    assert_equal false, api.strict
+    api.strict = true
+    assert_equal true, api.strict
+  end
+
+  def test_strict_set
+    api = WebApi.new(BASE, dumper: :none)
+    api.strict = true
+    assert_raise(NoMethodError) { api.unregistered }
+  end
+
+  def test_respond_to_missing_predicate
+    api = WebApi.new(BASE, dumper: :none)
+    assert_respond_to api, :anything
+    api.strict = true
+    assert_not_respond_to api, :anything
+    api.add(:known)
+    assert_respond_to api, :known
+  end
+
+  def test_add
+    api = WebApi.new(
+      BASE, data: { 'a' => '1' }, header: { 'H1' => 'x' }, dumper: :none
+    )
+    api.add(:items, 'things/', type: :post, data: { 'b' => '2' },
+                               header: { 'H2' => 'y' })
+    req = capture_request(api, :items, '42')
+    assert_equal '/v1/things/42', req.uri
+    assert_equal :post, req.type
+    assert_equal({ 'a' => '1', 'b' => '2' }, req.data)
+    assert_equal({ 'H1' => 'x', 'H2' => 'y' }, req.header)
+  end
+
+  def test_method_missing_auto_adds
+    api = WebApi.new(BASE, dumper: :none)
+    req = capture_request(api, :widgets, '/list')
+    assert_equal '/v1/widgets/list', req.uri
+    assert_equal :get, req.type
+  end
+
+  def test_method_missing_hash_first_arg
+    api = WebApi.new(BASE, dumper: :none)
+    api.add(:search)
+    req = capture_request(api, :search, { 'q' => 'ruby' })
+    assert_equal '/v1/search?q=ruby', req.uri
+    assert_equal 'q=ruby', req.payload
+  end
+
+  def test_validate_options
+    api = WebApi.new(BASE, dumper: :none)
+    opts = { type: :get, data: {}, header: {}, dumper: :none, parser: :none }
+    assert_equal opts, api.send(:validate_options, opts)
+    assert_raise(ArgumentError) { api.send(:validate_options, bad: true) }
+  end
+
+  def test_normalize_call
+    api = WebApi.new(BASE, dumper: :none)
+    ext, opts = api.send(:normalize_call, 'sub', { type: :head })
+    assert_equal ['sub', { type: :head }], [ext, opts]
+    ext, opts = api.send(:normalize_call, { 'k' => 'v' }, {})
+    assert_equal ['', { data: { 'k' => 'v' } }], [ext, opts]
+  end
+
+  def test_merge_defaults
+    api = WebApi.new(BASE, data: { 'a' => 1 }, header: { 'X' => '1' })
+    merged = api.send(:merge_defaults, data: { 'b' => 2 }, type: :post)
+    assert_equal :post, merged[:type]
+    assert_equal({ 'a' => 1, 'b' => 2 }, merged[:data])
+    assert_equal({ 'X' => '1' }, merged[:header])
+  end
+
+  private
+
+  # :reek:UtilityFunction
+  def capture_request(api, method_name, *, **)
+    captured = nil
+    api.public_send(method_name, *, **) do |req|
+      captured = req
+      break
+    end
+    captured
+  end
+end
