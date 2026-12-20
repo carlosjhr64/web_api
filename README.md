@@ -6,7 +6,10 @@
 
 ## DESCRIPTION:
 
-Ruby library for web API's.
+Lightweight Ruby client for HTTP APIs. Configure a base URL and shared
+defaults once, register endpoints with `#add` (or call them dynamically), and
+let `WebApi` handle request building and lazy response parsing for JSON, CSV,
+HTML, or plain text.
 
 ## INSTALL:
 
@@ -14,67 +17,56 @@ Ruby library for web API's.
 ```console
 $ gem install web_api
 ```
+
 ## SYNOPSIS:
+
 ```ruby
 require 'web_api'
-webapi = WebApi.new "https://api.site.org/path-to-base/",
-                             header: {Authorization: "Bearer ABC123XYZ"}
-# for a post to https://api.site.org/path-to-base/resource...
-webapi.add(:resource, type: :post)
-# You can pass the post's (or query's) key value pairs in a hash.
-body = webapi.resource(data: {key: "value"})
+
+api = WebApi.new('https://rubygems.org/api/v1/')
+api.add(:gem, 'gems/')
+info = api.gem('web_api.json') # => parsed JSON Hash
+
+# POST with shared headers and JSON body (default dumper):
+client = WebApi.new(
+  'https://api.example.org/v1/',
+  header: { 'Authorization' => 'Bearer TOKEN' }
+)
+client.add(:items, type: :post)
+client.items(data: { name: 'widget' })
+
+# Pass :none to skip dumping (form-encoded body) or parsing (raw String):
+raw = client.items({ name: 'widget' }, dumper: :none, parser: :none)
 ```
-## MORE:
 
-There's not that much code here...
-Under 200 lines in `lib/**.rb` at the time of this writing.
-Take a look at the examples given at [github](https://github.com/carlosjhr64/web_api/tree/master/examples)
-for use cases.
+Requests are built in three layered steps — `WebApi.new`, `#add`, and
+`#<method>` — each accepting an optional path extension string plus shared
+keyword options:
 
-The model is that at each step...
+* `type:` — HTTP verb symbol (default `:get`; supports `:get`, `:delete`,
+  `:head`, `:copy`, `:move`, `:options`, `:trace`, `:post`, `:put`, `:patch`,
+  `:lock`, `:unlock`, `:mkcol`, `:propfind`, `:proppatch`).
+* `data:` — `Hash` of query or body parameters (merged across steps).
+* `header:` — `Hash` of HTTP headers (merged across steps).
+* `dumper:` — callable for body-bearing verbs (default: lazy `JSON.dump`;
+  `:none` falls back to URL-encoded query string).
+* `parser:` — callable, `Hash` keyed by `Content-Type`, or `:none` (default:
+  lazy `JSON.parse`, `CSV.parse`, and `Nokogiri::HTML.parse`).
 
-1. instantiation of a `WebApi` object
-2. addition of a `WebApi` method
-3. call to a `WebApi` method
+Additional notes:
 
-...one builds up the URL, type, data, and header of the HTTP request.
-The `WebApi` methods `#new`, `#add`, and `#<method>`
-all have the same argument signature:
+* `#add(:foo)` defaults the path extension to `'foo'`.
+* Passing a `Hash` as the first argument to `#<method>` is shorthand for
+  `#<method>('', data: hash)`.
+* Set `api.strict = true` to raise `NoMethodError` instead of auto-adding
+  unregistered endpoints.
+* Non-2xx responses raise `WebApiMethod::ResponseError` (exposing `#code` and
+  `#body`).
+* `JSON`, `CSV`, and `Nokogiri` are autoloaded only when actually used.
 
-    extension String,
-    type:     Symbol,
-    data:     Hash,
-    header:   Hash,
-    dumper:   Proc,
-    Parser:   Proc|Hash(String, Proc)
-
-The extension builds up the url by concatenation.
-The data and headers hashes are built up with merge.
-The type, dumper, and parser can be changed at each step.
-
-One can read the code to check the minor nuances of each method's signature,
-such as default values.
-
-Note that `#add` will assume extension is the same as the name of the method if
-no extension is given.
-
-Note that `#<method>` will assume the user meant to pass data if
-it only gets a hash:
-
-    #<method>({"a"=>"ABC","x"=>"XYZ"})
-    #=> #<method>('', data: {"a"=>"ABC","x"=>"XYZ"})
-
-The dumper to dump the data in a post request is `JSON.dump` by default
-if `JSON` is available.
-
-The parser to parse the body of an `application/json` type content is
-`JSON.parse` by default if available.
-
-If one does not want to parse the response's body,
-one can set `parser: :none`. For example:
-```ruby
-body = webapi.resourse(data: {key: "value"}, parser: :none)
-```
+See [examples](https://github.com/carlosjhr64/web_api/tree/master/examples)
+for runnable CLI scripts covering JSON (`rubygems`), HTML (`wiktionary`), CSV
+(`http_status`), and plain text (`wttr`).
 ## LICENSE:
 
 (The MIT License)
