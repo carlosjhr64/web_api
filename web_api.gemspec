@@ -9,10 +9,16 @@ Gem::Specification.new do |s|
   s.licenses = ['MIT']
   ## DESCRIPTION ##
   s.summary  = <<~SUMMARY
-    Ruby library for web API's.
+    Lightweight Ruby client for HTTP APIs. Configure a base URL and shared
+    defaults once, register endpoints with `#add` (or call them dynamically), and
+    let `WebApi` handle request building and lazy response parsing for JSON, CSV,
+    HTML, or plain text.
   SUMMARY
   s.description = <<~DESCRIPTION
-    Ruby library for web API's.
+    Lightweight Ruby client for HTTP APIs. Configure a base URL and shared
+    defaults once, register endpoints with `#add` (or call them dynamically), and
+    let `WebApi` handle request building and lazy response parsing for JSON, CSV,
+    HTML, or plain text.
   DESCRIPTION
   ## FILES ##
   s.require_paths = ['lib']
