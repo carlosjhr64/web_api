@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'help_parser'
+
+OPTIONS = HelpParser['', <<~HELP]
+  Usage:
+    http_status [:options+] <code=CODE>
+  Options:
+    --ref \t Include RFC reference
+  Types:
+    CODE /^\\d{3}$/
+HELP
+
+# IANA HTTP status codes registry returns text/csv.
+require 'csv'
+require 'web_api'
+
+IANA = WebApi.new('https://www.iana.org/assignments/http-status-codes/')
+IANA.add(:status_codes, 'http-status-codes-1.csv')
+
+def match_code?(value, code)
+  return true if value == code
+  return false unless value.include?('-')
+
+  low, high = value.split('-').map(&:to_i)
+  (low..high).cover?(code.to_i)
+end
+
+def find_status(rows, code)
+  rows.drop(1).find { |value, _, _| match_code?(value, code) }
+end
+
+begin
+  row = find_status(IANA.status_codes, OPTIONS.code)
+  unless row
+    warn "Unknown status code: #{OPTIONS.code}"
+    exit 1
+  end
+  _, description, reference = row
+  line = "#{OPTIONS.code} #{description}"
+  line = "#{line} #{reference}" if OPTIONS.ref && reference
+  puts line
+rescue WebApiMethod::ResponseError => e
+  warn e.message
+  exit 1
+end
