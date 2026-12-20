@@ -1,16 +1,18 @@
-# rubocop:disable Style/FrozenStringLiteralComment
+# frozen_string_literal: true
 
 # Standard Libraries
 require 'net/http'
+autoload :JSON, 'json'
+
 # External Gems
 require 'crstruct'
-# This Gem
+autoload :CSV,      'csv'
+autoload :Nokogiri, 'nokogiri'
+
+# Ruby library for web APIs.
 class WebApi
-  # rubocop:disable-next Style/MutableConstant
-  VERSION = '2.0.261220'
-  # rubocop:disable Style/RedundantFileExtensionInRequire
-  require_relative 'web_api/web_api_method.rb'
-  require_relative 'web_api/web_api.rb'
-  # rubocop:enable Style/RedundantFileExtensionInRequire
+  VERSION = '3.0.261220'
 end
-# rubocop:enable Style/FrozenStringLiteralComment
+
+require_relative 'web_api/web_api_method'
+require_relative 'web_api/web_api'

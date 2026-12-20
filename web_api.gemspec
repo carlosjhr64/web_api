@@ -1,7 +1,7 @@
 Gem::Specification.new do |s|
   ## INFO ##
   s.name     = 'web_api'
-  s.version  = '2.0.261220'
+  s.version  = '3.0.261220'
   s.homepage = 'https://github.com/carlosjhr64/web_api'
   s.author   = 'CarlosJHR64'
   s.email    = 'carlosjhr64@gmail.com'
@@ -26,5 +26,7 @@ Gem::Specification.new do |s|
   ]
   ## REQUIREMENTS ##
   s.add_runtime_dependency 'crstruct', '~> 2.0', '>= 2.0.261220'
+  s.add_runtime_dependency 'csv', '~> 3.3', '>= 3.3.7'
+  s.add_runtime_dependency 'nokogiri', '~> 1.19', '>= 1.19.7'
   s.required_ruby_version = '~> 4.0', '>= 4.0.0'
 end
