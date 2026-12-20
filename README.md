@@ -8,6 +8,12 @@
 
 Ruby library for web API's.
 
+## INSTALL:
+
+* Required Ruby version: `>= 4.0`
+```console
+$ gem install web_api
+```
 ## SYNOPSIS:
 ```ruby
 require 'web_api'
@@ -17,10 +23,6 @@ webapi = WebApi.new "https://api.site.org/path-to-base/",
 webapi.add(:resource, type: :post)
 # You can pass the post's (or query's) key value pairs in a hash.
 body = webapi.resource(data: {key: "value"})
-```
-## INSTALL:
-```console
-$ gem install web_api
 ```
 ## MORE:
 
