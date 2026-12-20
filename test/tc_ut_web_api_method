@@ -21,100 +21,12 @@ FakeHttp = Struct.new(:calls, :response, :use_ssl, :verify_mode) do
   end
 end
 
-# Unit tests for WebApiMethod and its internal Request helper.
-class TestWebApiMethod < Test::Unit::TestCase
-  include TestModule
-
+# Shared helpers for WebApiMethod unit tests.
+module WebApiMethodTestHelpers
   TARGET = 'https://api.example.org/items'
   BASE_OPTS = {
     type: :get, data: {}, header: {}, dumper: :none, parser: :none
   }.freeze
-
-  def test_coverage = coverage(WebApiMethod)
-  def test_initialize = assert_instance_of(WebApiMethod, build_method)
-
-  def test_run_get_query_and_escape
-    req = capture_run(build_method, '?page=1', data: { 'q' => 'a b&c' })
-    assert_equal ['https', 'api.example.org', 443],
-                 [req.scheme, req.host, req.port]
-    assert_equal ['/items?page=1&q=a%20b%26c', 'q=a%20b%26c'],
-                 [req.uri, req.payload]
-  end
-
-  def test_run_post_and_put_payloads
-    dumper = ->(data) { "DUMP:#{data.keys.join(',')}" }
-    method = build_method(type: :post, dumper:)
-    assert_equal 'DUMP:a,b',
-                 capture_run(method, '', data: { 'a' => 1, 'b' => 2 }).payload
-    assert_equal 'DUMP:x', capture_run(
-      method, '/1', type: :put, data: { 'x' => 9 }
-    ).payload
-  end
-
-  def test_run_post_without_dumper
-    req = capture_run(build_method(type: :post), '', data: { 'a' => '1' })
-    assert_equal ['/items', 'a=1'], [req.uri, req.payload]
-  end
-
-  def test_run_http_dispatch_and_parse
-    resp = FakeResponse.new('200', '42', 'OK',
-                            { 'content-type' => 'text/num; utf-8' })
-    parsers = { 'text/num' => ->(body) { body.to_i * 2 } }
-    method = build_method(parser: parsers)
-    result, fake = with_fake_http(resp) { method.run('/7') }
-    assert_equal [84, true, nil], [result, fake.use_ssl, fake.verify_mode]
-    assert_equal [[:get, '/items/7', nil, {}]], fake.calls
-  end
-
-  def test_run_verify_ssl_false
-    resp = FakeResponse.new('200', 'ok', 'OK', {})
-    _, fake = with_fake_http(resp) { build_method(verify_ssl: false).run('') }
-    assert_equal [true, OpenSSL::SSL::VERIFY_NONE],
-                 [fake.use_ssl, fake.verify_mode]
-  end
-
-  def test_run_nil_content_type
-    resp = FakeResponse.new('204', '', 'No Content', {})
-    assert_equal '', with_fake_http(resp) { build_method.run('') }.first
-  end
-
-  def test_run_non_2xx_raises_response_error
-    resp = FakeResponse.new('404', 'err', 'Not Found', {})
-    err = assert_raise(WebApiMethod::ResponseError) do
-      with_fake_http(resp) { build_method.run('/nope') }
-    end
-    assert_equal ['Not Found', 404, 'err'], [err.message, err.code, err.body]
-  end
-
-  def test_run_unsupported_method
-    resp = FakeResponse.new('200', '', 'OK', {})
-    assert_raise(WebApiMethod::UnsupportedMethodError) do
-      with_fake_http(resp) { build_method(type: :bogus).run('') }
-    end
-  end
-
-  def test_parse_body
-    method = build_method
-    up = lambda(&:upcase)
-    assert_equal 'HI', method.send(:parse_body, 'hi', 'text/plain', up)
-    assert_equal 'hi', method.send(:parse_body, 'hi', 'text/plain', :none)
-    assert_equal 'HI', method.send(:parse_body, 'hi', 't/p', { 't/p' => up })
-  end
-
-  def test_build_request
-    seen = []
-    method = build_method { |req| seen << req.url }
-    method.send(:build_request, '/a', BASE_OPTS)
-    method.send(:build_request, '/b', BASE_OPTS) { seen << "over:#{it.url}" }
-    assert_equal ["#{TARGET}/a", "over:#{TARGET}/b"], seen
-  end
-
-  def test_merge_options
-    method = build_method(data: { 'a' => 1 }, header: { 'H' => '1' })
-    merged = method.send(:merge_options, type: nil, data: { 'b' => 2 })
-    assert_equal [:get, { 'a' => 1, 'b' => 2 }, { 'H' => '1' }],
-                 [merged[:type], merged[:data], merged[:header]]
-  end
 
   private
 
@@ -141,5 +53,101 @@ class TestWebApiMethod < Test::Unit::TestCase
     [yield, fake]
   ensure
     Net::HTTP.define_singleton_method(:new, orig)
+  end
+end
+
+# Unit tests for WebApiMethod and its internal Request helper.
+class TestWebApiMethod < Test::Unit::TestCase
+  include TestModule
+  include WebApiMethodTestHelpers
+
+  def test_coverage = coverage(WebApiMethod)
+  def test_initialize = assert_instance_of(WebApiMethod, build_method)
+
+  def test_run_get_query_and_escape
+    req = capture_run(build_method, '?page=1', data: { 'q' => 'a b&c' })
+    assert_equal ['https', 'api.example.org', 443],
+                 [req.scheme, req.host, req.port]
+    assert_equal ['/items?page=1&q=a%20b%26c', 'q=a%20b%26c'],
+                 [req.uri, req.payload]
+  end
+
+  def test_run_post_and_put_payloads
+    dumper = ->(data) { "DUMP:#{data.keys.join(',')}" }
+    method = build_method(type: :post, dumper:)
+    post_req = capture_run(method, '', data: { 'a' => 1, 'b' => 2 })
+    put_req = capture_run(method, '/1', type: :put, data: { 'x' => 9 })
+    assert_equal ['DUMP:a,b', 'DUMP:x'], [post_req.payload, put_req.payload]
+  end
+
+  def test_run_post_without_dumper
+    req = capture_run(build_method(type: :post), '', data: { 'a' => '1' })
+    assert_equal ['/items', 'a=1'], [req.uri, req.payload]
+  end
+
+  def test_run_http_dispatch_and_parse
+    resp = FakeResponse.new('200', '42', 'OK',
+                            { 'content-type' => 'text/num; utf-8' })
+    parsers = { 'text/num' => ->(body) { body.to_i * 2 } }
+    method = build_method(parser: parsers)
+    result, fake = with_fake_http(resp) { method.run('/7') }
+    assert_equal [84, true, nil], [result, fake.use_ssl, fake.verify_mode]
+    assert_equal [[:get, '/items/7', nil, {}]], fake.calls
+  end
+
+  def test_run_verify_ssl_false
+    resp = FakeResponse.new('200', 'ok', 'OK', {})
+    _, fake = with_fake_http(resp) { build_method(verify_ssl: false).run('') }
+    assert_equal [true, OpenSSL::SSL::VERIFY_NONE],
+                 [fake.use_ssl, fake.verify_mode]
+  end
+
+  def test_run_empty_and_nil_body
+    resp = FakeResponse.new('204', nil, 'No Content',
+                            { 'content-type' => 'application/json' })
+    parsers = { 'application/json' => ->(_) { flunk 'should not parse' } }
+    method = build_method(parser: parsers)
+    assert_equal '', with_fake_http(resp) { method.run('') }.first
+    assert_equal '', with_fake_http(resp) { build_method.run('') }.first
+  end
+
+  def test_run_non_2xx_raises_response_error
+    resp = FakeResponse.new('404', 'err', 'Not Found', {})
+    err = assert_raise(WebApiMethod::ResponseError) do
+      with_fake_http(resp) { build_method.run('/nope') }
+    end
+    assert_equal ['Not Found', 404, 'err'], [err.message, err.code, err.body]
+  end
+
+  def test_run_unsupported_method
+    resp = FakeResponse.new('200', '', 'OK', {})
+    assert_raise(WebApiMethod::UnsupportedMethodError) do
+      with_fake_http(resp) { build_method(type: :bogus).run('') }
+    end
+  end
+
+  def test_parse_body
+    method = build_method
+    up = lambda(&:upcase)
+    assert_equal 'HI', method.send(:parse_body, 'hi', 'text/plain', up)
+    assert_equal 'hi', method.send(:parse_body, 'hi', 'text/plain', :none)
+    assert_equal 'HI', method.send(:parse_body, 'hi', 't/p', { 't/p' => up })
+    assert_equal '', method.send(:parse_body, nil, 't/p', { 't/p' => up })
+    assert_equal '', method.send(:parse_body, '', 't/p', { 't/p' => up })
+  end
+
+  def test_build_request
+    seen = []
+    method = build_method { |req| seen << req.url }
+    method.send(:build_request, '/a', BASE_OPTS)
+    method.send(:build_request, '/b', BASE_OPTS) { seen << "over:#{it.url}" }
+    assert_equal ["#{TARGET}/a", "over:#{TARGET}/b"], seen
+  end
+
+  def test_merge_options
+    method = build_method(data: { 'a' => 1 }, header: { 'H' => '1' })
+    merged = method.send(:merge_options, type: nil, data: { 'b' => 2 })
+    assert_equal [:get, { 'a' => 1, 'b' => 2 }, { 'H' => '1' }],
+                 [merged[:type], merged[:data], merged[:header]]
   end
 end

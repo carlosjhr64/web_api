@@ -44,6 +44,8 @@ class WebApiMethod
 
   # :reek:UtilityFunction
   def parse_body(body, content_type, parser)
+    return '' if body.to_s.empty?
+
     callable = parser.is_a?(Hash) ? parser[content_type] : parser
     callable && callable != :none ? callable.call(body) : body
   end
