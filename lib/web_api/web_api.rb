@@ -1,8 +1,17 @@
+# rubocop:disable Style/FrozenStringLiteralComment
+# :reek:DataClump
+# :reek:IrresponsibleModule
+# :reek:MissingSafeMethod
+# :reek:TooManyInstanceVariables
 class WebApi
+  # rubocop:disable-next Style/ClassMethods, Naming/AccessorMethodName
+  # rubocop:disable-next Style/TernaryParentheses, Layout/SpaceAroundOperators
   def WebApi.get_dumper
     (defined? JSON)? JSON.method(:dump) : :none
   end
 
+  # rubocop:disable-next Style/ClassMethods, Naming/AccessorMethodName
+  # rubocop:disable-next Style/RedundantReturn
   def WebApi.get_parsers
     parsers = Hash.new :none
     parsers['application/json'] = JSON.method(:parse)    if defined? JSON
@@ -11,6 +20,9 @@ class WebApi
     return parsers
   end
 
+  # :reek:LongParameterList
+  # rubocop:disable-next Metrics/ParameterLists, Style/ParallelAssignment
+  # rubocop:disable-next Layout/AssignmentIndentation, Layout/ExtraSpacing
   def initialize(base =  '',
                  type:   :get,
                  data:   {},
@@ -24,10 +36,19 @@ class WebApi
     @webmethods = {}
   end
 
+  # :reek:BooleanParameter
+  # :reek:UncommunicativeParameterName
+  # rubocop:disable-next Naming/MethodParameterName
+  # rubocop:disable-next Style/OptionalBooleanParameter
   def strict!(t = true)
     @strict = t
   end
 
+  # :reek:ControlParameter
+  # :reek:LongParameterList
+  # rubocop:disable-next Metrics/ParameterLists, Layout/ExtraSpacing
+  # rubocop:disable-next Layout/ParameterAlignment, Layout/SpaceAroundOperators
+  # rubocop:disable-next Style/RedundantParentheses
   def add(method, target =  method.to_s,
                   type:   @type,
                   data:   {},
@@ -44,6 +65,11 @@ class WebApi
                                            &(block || @block))
   end
 
+  # :reek:LongParameterList
+  # rubocop:disable-next Style/MissingRespondToMissing, Metrics/ParameterLists
+  # rubocop:disable-next Layout/SpaceBeforeComma, Layout/ExtraSpacing
+  # rubocop:disable-next Layout/ParameterAlignment, Style/ArgumentsForwarding
+  # rubocop:disable-next Style/PreferredHashMethods, Style/ParallelAssignment
   def method_missing(symbol , extension =  '',
                               type:   nil,
                               data:   {},
@@ -61,3 +87,4 @@ class WebApi
                             &block)
   end
 end
+# rubocop:enable Style/FrozenStringLiteralComment

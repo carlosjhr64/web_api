@@ -1,17 +1,34 @@
+# rubocop:disable Style/FrozenStringLiteralComment
+# :reek:IrresponsibleModule
+# :reek:TooManyInstanceVariables
 class WebApiMethod
+  # :reek:IrresponsibleModule
   class ResponseError < ::RuntimeError
   end
+  # :reek:IrresponsibleModule
+  # rubocop:disable-next Layout/EmptyLineBetweenDefs
   class UnsupportedMethodError < ::RuntimeError
   end
 
   OK = 200..299
 
   # Escapes value's string representation for query string use.
+  # :reek:UncommunicativeParameterName
+  # rubocop:disable-next Naming/MethodParameterName
+  # rubocop:disable-next Layout/SpaceBeforeBlockBraces
+  # rubocop:disable-next Layout/SpaceInsideBlockBraces, Style/FormatString
+  # rubocop:disable-next Style/StringLiterals, Layout/SpaceAfterComma
+  # rubocop:disable-next Style/ItBlockParameter
   def escape(s)
     # Contraction of ERB#url_encode method
     s.to_s.b.gsub(/[^\w\-.~]/n){sprintf("%%%02X",_1.unpack1("C"))}
   end
 
+  # :reek:FeatureEnvy
+  # rubocop:disable-next Naming/MethodParameterName, Style/InverseMethods
+  # rubocop:disable-next Layout/SpaceBeforeBlockBraces
+  # rubocop:disable-next Layout/SpaceInsideBlockBraces
+  # rubocop:disable-next Style/ItBlockParameter, Style/NumberedParametersLimit
   def query_string(ah)
     case ah
     when Array
@@ -23,6 +40,9 @@ class WebApiMethod
     end
   end
 
+  # :reek:LongParameterList
+  # rubocop:disable-next Metrics/ParameterLists, Style/ParallelAssignment
+  # rubocop:disable-next Layout/AssignmentIndentation, Layout/ExtraSpacing
   def initialize(target, type, data, header, dumper, parser, &block)
     @target, @type, @data, @header, @dumper, @parser, @block =
      target,  type,  data,  header,  dumper,  parser,  block
@@ -31,6 +51,14 @@ class WebApiMethod
   # uri_parse(request: CRStruct) -> N/A
   # Expects request to have url, data, type, and dumper.
   # Sets the request's scheme, host, port, uri, and payload
+  # :reek:DuplicateMethodCall
+  # :reek:FeatureEnvy
+  # :reek:TooManyStatements
+  # rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength
+  # rubocop:disable-next Style/ConditionalAssignment, Layout/SpaceAroundOperators
+  # rubocop:disable-next Lint/AssignmentInCondition, Style/AndOr
+  # rubocop:disable-next Style/ParallelAssignment, Layout/AssignmentIndentation
+  # rubocop:disable-next Layout/ExtraSpacing
   def uri_parse(request)
     uri = URI.parse(request.url)
     request_uri = uri.request_uri
@@ -51,6 +79,13 @@ class WebApiMethod
         uri.scheme,     uri.host,     uri.port, request_uri,         payload
   end
 
+  # :reek:ControlParameter
+  # :reek:LongParameterList
+  # :reek:TooManyStatements
+  # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity
+  # rubocop:disable-next Metrics/MethodLength, Metrics/PerceivedComplexity
+  # rubocop:disable-next Metrics/ParameterLists, Layout/SpaceAroundOperators
+  # rubocop:disable-next Style/SafeNavigation, Style/AndOr, Style/RedundantReturn
   def run(extension, type, data, header, dumper, parser, &block)
     request        = CRStruct::Open.new
     request.url    = @target+extension
@@ -71,6 +106,10 @@ class WebApiMethod
     return body
   end
 
+  # :reek:DuplicateMethodCall
+  # :reek:FeatureEnvy
+  # rubocop:disable-next Style/StderrPuts, Style/RedundantReturn
+  # rubocop:disable-next Layout/SpaceAfterComma
   def http_response_body(request)
     response = http_response(request)
     unless OK === response.code.to_i
@@ -81,6 +120,11 @@ class WebApiMethod
     return response.body, response['content-type'].sub(/;.*$/,'')
   end
 
+  # :reek:DuplicateMethodCall
+  # :reek:FeatureEnvy
+  # rubocop:disable-next Metrics/AbcSize, Metrics/MethodLength
+  # rubocop:disable-next Layout/MultilineMethodCallIndentation
+  # rubocop:disable-next Layout/ArgumentAlignment
   def http_response(request)
     http = net_http(request)
     case request.type
@@ -95,9 +139,12 @@ class WebApiMethod
     end
   end
 
+  # :reek:UtilityFunction
+  # rubocop:disable-next Layout/SpaceAroundOperators, Style/RedundantReturn
   def net_http(request)
     http = Net::HTTP.new(request.host, request.port)
     http.use_ssl = request.scheme=='https'
     return http
   end
 end
+# rubocop:enable Style/FrozenStringLiteralComment

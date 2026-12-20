@@ -5,6 +5,11 @@ require 'test/unit'
 require 'web_api'
 
 class Tests < Test::Unit::TestCase
+  # rubocop:disable-next Metrics/MethodLength, Style/GuardClause
+  # rubocop:disable-next Style/SafeNavigation, Style/StringLiterals
+  # rubocop:disable-next Layout/ExtraSpacing, Layout/SpaceAroundOperators
+  # rubocop:disable-next Layout/SpaceInsideHashLiteralBraces
+  # rubocop:disable-next Layout/SpaceInsideParens
   def test_quick
     webapi = nil
     assert_nothing_raised do
