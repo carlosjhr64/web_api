@@ -8,17 +8,17 @@ class WebApiMethod
 
     attr_reader :code, :body, :response
 
-    def initialize(message, response: nil)
+    def initialize(message, response: nil, body: response&.body)
       super(message)
       @response = response
       @code = response&.code&.to_i
-      @body = response&.body
+      @body = body
     end
 
-    def self.verify!(response)
-      return response.body if OK.cover?(response.code.to_i)
+    def self.verify!(response, body = response.body)
+      return body if OK.cover?(response.code.to_i)
 
-      raise new(response.message, response:)
+      raise new(response.message, response:, body:)
     end
   end
 
@@ -148,8 +148,8 @@ class WebApiMethod::Request
 
   def perform
     response = http_response
-    body = WebApiMethod::ResponseError.verify!(response)
-    decode_response(response, body)
+    body, ctype = decode_response(response, response.body)
+    [WebApiMethod::ResponseError.verify!(response, body), ctype]
   end
 
   def initialize(url, opts)

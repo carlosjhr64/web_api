@@ -127,6 +127,19 @@ module WebApiMethodRequestTests
     assert_equal [5, 5, 5],
                  [fake.open_timeout, fake.read_timeout, fake.write_timeout]
   end
+
+  def test_inspect
+    method = WebApiMethod.new(
+      'https://u:pw@api.example.org/items',
+      WebApiMethodTestHelpers::BASE_OPTS.merge(
+        header: { 'Authorization' => 'Bearer SECRET' }
+      )
+    )
+    shown = method.inspect
+    assert_not_include shown, 'SECRET'
+    assert_not_include shown, 'pw'
+    assert_include shown, '[REDACTED]@api.example.org/items'
+  end
 end
 
 # Unit tests for WebApiMethod and its internal Request helper.
@@ -137,17 +150,6 @@ class TestWebApiMethod < Test::Unit::TestCase
 
   def test_coverage = coverage(WebApiMethod)
   def test_initialize = assert_instance_of(WebApiMethod, build_method)
-
-  def test_inspect
-    method = WebApiMethod.new(
-      'https://u:pw@api.example.org/items',
-      BASE_OPTS.merge(header: { 'Authorization' => 'Bearer SECRET' })
-    )
-    shown = method.inspect
-    assert_not_include shown, 'SECRET'
-    assert_not_include shown, 'pw'
-    assert_include shown, '[REDACTED]@api.example.org/items'
-  end
 
   def test_run_http_dispatch_and_parse
     resp = FakeResponse.new('200', '42', 'OK',
@@ -169,12 +171,14 @@ class TestWebApiMethod < Test::Unit::TestCase
   end
 
   def test_run_non_2xx_raises_response_error
-    resp = FakeResponse.new('302', 'moved', 'Found',
-                            { 'location' => 'https://example.org/new' })
+    hdrs = { 'location' => 'https://example.org/new',
+             'content-type' => 'text/plain; charset=utf-8' }
+    resp = FakeResponse.new('302', "caf\xC3\xA9".b, 'Found', hdrs)
     err = assert_raise(WebApiMethod::ResponseError) do
       with_fake_http(resp) { build_method.run('/old') }
     end
-    assert_equal ['Found', 302, 'moved'], [err.message, err.code, err.body]
+    assert_equal ['Found', 302, 'café', Encoding::UTF_8],
+                 [err.message, err.code, err.body, err.body.encoding]
     assert_equal 'https://example.org/new', err.response['location']
   end
 
