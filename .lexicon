@@ -83,10 +83,10 @@ dumper
 dup
 dynamic_endpoint
 empty
+encode_param
 encode_request
 end_with
 escape
-escaped
 extension
 fetch
 find
@@ -112,11 +112,11 @@ initialize_copy
 inspect
 is_a
 it
+item
 join
 key
 keys
 lock
-map
 match
 merge
 merge_defaults
@@ -158,6 +158,7 @@ proppatch
 public_send
 put
 query
+query_pairs
 query_string
 raise
 read_timeout

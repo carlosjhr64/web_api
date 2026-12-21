@@ -92,15 +92,27 @@ module WebApiMethod::Codec
     body
   end
 
-  # :reek:TooManyStatements
-  def query_string(data, prefix = nil)
-    data.flat_map do |key, val|
-      name = prefix ? "#{prefix}[#{key}]" : key
-      next query_string(val, name) if val.is_a?(Hash)
+  def query_string(data)
+    query_pairs(data).join('&')
+  end
 
-      escaped = escape(name)
-      (val.is_a?(Array) ? val : [val]).map { "#{escaped}=#{escape(it)}" }
-    end.join('&')
+  def query_pairs(data, prefix = nil)
+    data.flat_map do |key, val|
+      encode_param(prefix ? "#{prefix}[#{key}]" : key, val)
+    end
+  end
+
+  def encode_param(name, val)
+    return query_pairs(val, name) if val.is_a?(Hash)
+    return ["#{escape(name)}=#{escape(val)}"] unless val.is_a?(Array)
+
+    val.flat_map do |item|
+      if item.is_a?(Hash)
+        query_pairs(item, "#{name}[]")
+      else
+        encode_param(name, item)
+      end
+    end
   end
 
   def basic_auth(userinfo)
