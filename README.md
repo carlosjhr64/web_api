@@ -48,20 +48,25 @@ keyword options:
   `:lock`, `:unlock`, `:mkcol`, `:propfind`, `:proppatch`).
 * `data:` — `Hash` of query or body parameters (merged across steps).
 * `header:` — `Hash` of HTTP headers (merged across steps).
-* `dumper:` — callable for body-bearing verbs (default: lazy `JSON.dump`;
-  `:none` falls back to URL-encoded query string).
+* `dumper:` — callable for body-bearing verbs (default: lazy `JSON.dump` with
+  `application/json`; `:none` sends URL-encoded params with
+  `application/x-www-form-urlencoded`).
 * `parser:` — callable, `Hash` keyed by `Content-Type`, or `:none` (default:
   lazy `JSON.parse`, `CSV.parse`, and `Nokogiri::HTML.parse`).
+* `verify_ssl:` — verify TLS certificates on `https` (default `true`).
+* `timeout:` — open/read/write timeout in seconds (default `nil`).
 
 Additional notes:
 
+* URLs are built by string concatenation (include trailing `/` on base URLs
+  and pass pre-escaped path segments).
 * `#add(:foo)` defaults the path extension to `'foo'`.
 * Passing a `Hash` as the first argument to `#<method>` is shorthand for
   `#<method>('', data: hash)`.
 * Set `api.strict = true` to raise `NoMethodError` instead of auto-adding
   unregistered endpoints.
-* Non-2xx responses raise `WebApiMethod::ResponseError` (exposing `#code` and
-  `#body`).
+* Non-2xx responses raise `WebApiMethod::ResponseError` (exposing `#code`,
+  `#body`, and `#response`).
 * `JSON`, `CSV`, and `Nokogiri` are autoloaded only when actually used.
 
 See [examples](https://github.com/carlosjhr64/web_api/tree/master/examples)
