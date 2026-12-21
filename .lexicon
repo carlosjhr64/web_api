@@ -1,4 +1,5 @@
 ArgumentError
+Array
 BASE_DEFAULTS
 BODY_METHODS
 CRStruct
@@ -70,8 +71,10 @@ dynamic_endpoint
 empty
 encode_request
 escape
+escaped
 extension
 fetch
+flat_map
 format
 freeze
 get
@@ -120,6 +123,7 @@ payload
 perform
 port
 post
+prefix
 prepare
 private
 private_constant

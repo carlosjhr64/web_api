@@ -11,7 +11,7 @@ autoload :Nokogiri, 'nokogiri'
 
 # Ruby library for web APIs.
 class WebApi
-  VERSION = '3.0.261220'
+  VERSION = '3.0.261221'
 end
 
 require_relative 'web_api/web_api_method'

@@ -72,6 +72,13 @@ class TestWebApiMethod < Test::Unit::TestCase
                  [req.uri, req.payload]
   end
 
+  def test_run_query_keys_arrays_and_hashes
+    data = { 'a b' => '1', 'x' => %w[1 2], 'f' => { 'k' => 'v' } }
+    req = capture_run(build_method, '', data:)
+    assert_equal 'a%20b=1&x=1&x=2&f%5Bk%5D=v', req.payload
+    assert_equal '/items?a%20b=1&x=1&x=2&f%5Bk%5D=v', req.uri
+  end
+
   def test_run_post_and_put_payloads
     dumper = ->(data) { "DUMP:#{data.keys.join(',')}" }
     method = build_method(type: :post, dumper:)

@@ -1,11 +1,11 @@
 Gem::Specification.new do |s|
   ## INFO ##
   s.name     = 'web_api'
-  s.version  = '3.0.261220'
+  s.version  = '3.0.261221'
   s.homepage = 'https://github.com/carlosjhr64/web_api'
   s.author   = 'CarlosJHR64'
   s.email    = 'carlosjhr64@gmail.com'
-  s.date     = '2026-12-20'
+  s.date     = '2026-12-21'
   s.licenses = ['MIT']
   ## DESCRIPTION ##
   s.summary  = <<~SUMMARY

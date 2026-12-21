@@ -177,8 +177,15 @@ class WebApiMethod::Request
     header['Content-Type'] = media_type
   end
 
-  def query_string(data)
-    data.map { |key, val| "#{key}=#{escape(val)}" }.join('&')
+  # :reek:TooManyStatements
+  def query_string(data, prefix = nil)
+    data.flat_map do |key, val|
+      name = prefix ? "#{prefix}[#{key}]" : key
+      next query_string(val, name) if val.is_a?(Hash)
+
+      escaped = escape(name)
+      (val.is_a?(Array) ? val : [val]).map { "#{escaped}=#{escape(it)}" }
+    end.join('&')
   end
 
   # Escapes value's string representation for query string use.
