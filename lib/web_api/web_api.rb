@@ -27,16 +27,16 @@ class WebApi
   # :reek:Attribute
   attr_accessor :strict
 
-  # :reek:BooleanParameter
-  def respond_to_missing?(symbol, include_private = false)
-    @webmethods.key?(symbol) || dynamic_endpoint?(symbol) || super
-  end
-
   def initialize(base = '', **opts, &block)
     @defaults = BASE_DEFAULTS.merge(validate_options(opts), base:)
     @block = block
     @strict = false
     @webmethods = {}
+  end
+
+  # :reek:BooleanParameter
+  def respond_to_missing?(symbol, include_private = false)
+    @webmethods.key?(symbol) || dynamic_endpoint?(symbol) || super
   end
 
   def method_missing(symbol, extension = '', **opts, &)
@@ -83,7 +83,7 @@ class WebApi
 
   def merge_defaults(opts)
     @defaults.slice(*OPTION_KEYS).merge(
-      opts.slice(:type, :dumper, :parser, :verify_ssl),
+      opts.slice(:type, :dumper, :parser, :verify_ssl).compact,
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )

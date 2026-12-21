@@ -42,6 +42,22 @@ class WebApiMethod
 
   private
 
+  # :reek:ControlParameter
+  def build_request(extension, opts, &block)
+    req = Request.new(@target + extension, opts)
+    req.prepare
+    (block || @block)&.call(req.data_struct)
+    req
+  end
+
+  def merge_options(opts)
+    @defaults.merge(
+      opts.slice(:type, :dumper, :parser, :verify_ssl).compact,
+      data: @defaults[:data].merge(opts[:data] || {}),
+      header: @defaults[:header].merge(opts[:header] || {})
+    )
+  end
+
   def parse_body(body, content_type, parser)
     return '' if body.to_s.empty?
 
@@ -58,22 +74,6 @@ class WebApiMethod
       end
     end
     found unless found == :none
-  end
-
-  # :reek:ControlParameter
-  def build_request(extension, opts, &block)
-    req = Request.new(@target + extension, opts)
-    req.prepare
-    (block || @block)&.call(req.data_struct)
-    req
-  end
-
-  def merge_options(opts)
-    @defaults.merge(
-      opts.slice(:type, :dumper, :parser, :verify_ssl).compact,
-      data: @defaults[:data].merge(opts[:data] || {}),
-      header: @defaults[:header].merge(opts[:header] || {})
-    )
   end
 end
 
@@ -123,6 +123,12 @@ class WebApiMethod::Request
 
   attr_reader :data_struct
 
+  def perform
+    response = http_response
+    body = WebApiMethod::ResponseError.verify!(response)
+    decode_response(response, body)
+  end
+
   def initialize(url, opts)
     @data_struct = CRStruct::Open.new
     @data_struct.url = url
@@ -131,12 +137,6 @@ class WebApiMethod::Request
     @data_struct.header = opts[:header].dup
     @data_struct.dumper = opts[:dumper]
     @verify_ssl = opts.fetch(:verify_ssl, true)
-  end
-
-  def perform
-    response = http_response
-    body = WebApiMethod::ResponseError.verify!(response)
-    decode_response(response, body)
   end
 
   def prepare
@@ -148,11 +148,10 @@ class WebApiMethod::Request
 
   private
 
-  def apply_userinfo(userinfo)
-    return unless userinfo
-
-    creds = userinfo.include?(':') ? userinfo : "#{userinfo}:"
-    default_header('Authorization', "Basic #{[creds].pack('m0')}")
+  def decode_response(response, body)
+    header = response['content-type'].to_s
+    ctype = header.split(';', 2).first.to_s.strip.downcase
+    [apply_charset(body, header), ctype]
   end
 
   def assign_uri(uri, request_uri, payload)
@@ -172,15 +171,15 @@ class WebApiMethod::Request
           "Method type #{type}(#{type.class}) not supported by WebApi."
   end
 
-  # :reek:UtilityFunction
-  def decode_response(response, body)
-    header = response['content-type'].to_s
-    ctype = header.split(';', 2).first.to_s.strip.downcase
-    [apply_charset(body, header), ctype]
-  end
-
   def dispatch_no_body(type)
     net_http.public_send(type, @data_struct.uri, @data_struct.header)
+  end
+
+  def apply_userinfo(userinfo)
+    return unless userinfo
+
+    creds = userinfo.include?(':') ? userinfo : "#{userinfo}:"
+    default_header('Authorization', "Basic #{[creds].pack('m0')}")
   end
 
   def dispatch_body(type)
@@ -209,6 +208,13 @@ class WebApiMethod::Request
     append_query(uri, req_uri, query_string(data))
   end
 
+  def default_header(name, value)
+    header = @data_struct.header
+    return if header.keys.any? { it.to_s.casecmp?(name) }
+
+    header[name] = value
+  end
+
   # :reek:UtilityFunction
   def append_query(uri, req_uri, payload)
     sep = uri.query ? '&' : '?'
@@ -226,13 +232,6 @@ class WebApiMethod::Request
       default_header('Content-Type', 'application/x-www-form-urlencoded')
       query_string(data)
     end
-  end
-
-  def default_header(name, value)
-    header = @data_struct.header
-    return if header.keys.any? { it.to_s.casecmp?(name) }
-
-    header[name] = value
   end
 end
 
