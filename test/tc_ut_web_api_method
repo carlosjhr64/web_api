@@ -144,11 +144,13 @@ class TestWebApiMethod < Test::Unit::TestCase
   end
 
   def test_run_non_2xx_raises_response_error
-    resp = FakeResponse.new('404', 'err', 'Not Found', {})
+    resp = FakeResponse.new('302', 'moved', 'Found',
+                            { 'location' => 'https://example.org/new' })
     err = assert_raise(WebApiMethod::ResponseError) do
-      with_fake_http(resp) { build_method.run('/nope') }
+      with_fake_http(resp) { build_method.run('/old') }
     end
-    assert_equal ['Not Found', 404, 'err'], [err.message, err.code, err.body]
+    assert_equal ['Found', 302, 'moved'], [err.message, err.code, err.body]
+    assert_equal 'https://example.org/new', err.response['location']
   end
 
   def test_run_unsupported_method

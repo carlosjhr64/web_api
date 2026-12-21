@@ -6,20 +6,19 @@ class WebApiMethod
   class ResponseError < ::RuntimeError
     OK = 200..299
 
-    attr_reader :code, :body
+    attr_reader :code, :body, :response
 
-    def initialize(message, code: nil, body: nil)
+    def initialize(message, response: nil)
       super(message)
-      @code = code
-      @body = body
+      @response = response
+      @code = response&.code&.to_i
+      @body = response&.body
     end
 
     def self.verify!(response)
-      code = response.code.to_i
-      body = response.body
-      return body if OK.cover?(code)
+      return response.body if OK.cover?(response.code.to_i)
 
-      raise new(response.message, code:, body:)
+      raise new(response.message, response:)
     end
   end
 
