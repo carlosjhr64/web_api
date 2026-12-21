@@ -58,18 +58,19 @@ class WebApi
     @webmethods[symbol].run(extension, call_opts, &)
   end
 
-  # :reek:ControlParameter
-  def add(method, target = method.to_s, **opts, &block)
-    merged = merge_defaults(validate_options(opts))
-    hook = block || @block
-    @webmethods[method.to_sym] = WebApiMethod.new(
-      @defaults[:base] + target, merged, &hook
-    )
-  end
-
   # :reek:BooleanParameter
   def respond_to_missing?(symbol, include_private = false)
     @webmethods.key?(symbol) || dynamic_endpoint?(symbol) || super
+  end
+
+  # :reek:ControlParameter
+  def add(method, target = method.to_s, **opts, &block)
+    name = validate_name(method)
+    merged = merge_defaults(validate_options(opts))
+    hook = block || @block
+    @webmethods[name] = WebApiMethod.new(
+      @defaults[:base] + target, merged, &hook
+    )
   end
 
   private
@@ -103,6 +104,13 @@ class WebApi
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )
+  end
+
+  def validate_name(method)
+    name = method.to_sym
+    return name unless self.class.method_defined?(name)
+
+    raise ArgumentError, "cannot shadow existing method: #{name}"
   end
 
   def initialize_copy(_other)

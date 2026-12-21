@@ -124,6 +124,7 @@ merge_options
 merged
 message
 method
+method_defined
 method_missing
 mkcol
 module_function
@@ -202,6 +203,7 @@ url
 use_ssl
 userinfo
 val
+validate_name
 validate_options
 validated
 value

@@ -86,6 +86,14 @@ module WebApiLayerTests
     assert_include shown, '[REDACTED]@api.example.org/v1/'
     assert_include shown, 'endpoints=[:items]'
   end
+
+  def test_validate_name
+    api = WebApi.new(WebApiTestHelpers::BASE, dumper: :none)
+    assert_raise(ArgumentError) { api.add(:hash) }
+    assert_raise(ArgumentError) { api.add(:freeze) }
+    assert_raise(ArgumentError) { api.add(:add) }
+    assert_equal :custom, api.send(:validate_name, 'custom')
+  end
 end
 
 # Unit tests for WebApi.
