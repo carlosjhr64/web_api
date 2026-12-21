@@ -77,15 +77,13 @@ class TestWire < Test::Unit::TestCase
   def test_wire_post_json_and_decoded_basic_auth
     resp = http_reply('200 OK', 'text/plain', 'ok')
     with_server(->(_) { resp }) do |srv, base|
-      auth_base = base.sub('http://', 'http://user:p%40ss%3A+1@')
-      api = WebApi.new(auth_base)
+      api = WebApi.new(base.sub('http://', 'http://user:p%40ss%3A+1@'))
       api.add(:items, type: :post)
       assert_equal 'ok', api.items(data: { 'n' => 1 })
-      req = srv.requests.first
-      assert_equal "Basic #{['user:p@ss:+1'].pack('m0')}",
-                   req[:headers]['authorization']
-      assert_equal ['application/json', '{"n":1}'],
-                   [req[:headers]['content-type'], req[:body]]
+      hdrs, body = srv.requests.first.values_at(:headers, :body)
+      expected = ["Basic #{['user:p@ss:+1'].pack('m0')}", 'application/json']
+      assert_equal expected, hdrs.values_at('authorization', 'content-type')
+      assert_equal '{"n":1}', body
     end
   end
 
@@ -100,10 +98,8 @@ class TestWire < Test::Unit::TestCase
   end
 
   def test_wire_error_charset_and_headers
-    body = "caf\xC3\xA9".b
-    extra = "Retry-After: 30\r\n"
     resp = http_reply('429 Too Many Requests', 'text/plain; charset=utf-8',
-                      body, extra)
+                      "caf\xC3\xA9".b, "Retry-After: 30\r\n")
     with_server(->(_) { resp }) do |_, base|
       api = WebApi.new(base)
       api.add(:limited)
