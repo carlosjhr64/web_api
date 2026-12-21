@@ -34,11 +34,6 @@ class WebApi
     @webmethods = {}
   end
 
-  # :reek:BooleanParameter
-  def respond_to_missing?(symbol, include_private = false)
-    @webmethods.key?(symbol) || dynamic_endpoint?(symbol) || super
-  end
-
   def method_missing(symbol, extension = '', **opts, &)
     registered = @webmethods.key?(symbol)
     super unless registered || dynamic_endpoint?(symbol)
@@ -56,14 +51,12 @@ class WebApi
     )
   end
 
-  private
-
-  def dynamic_endpoint?(symbol)
-    return false if @strict || RESERVED_METHODS.include?(symbol)
-    return false if self.class.private_method_defined?(symbol)
-
-    /\A[a-zA-Z_]\w*\z/.match?(symbol.name)
+  # :reek:BooleanParameter
+  def respond_to_missing?(symbol, include_private = false)
+    @webmethods.key?(symbol) || dynamic_endpoint?(symbol) || super
   end
+
+  private
 
   # :reek:UtilityFunction
   def validate_options(opts)
@@ -71,6 +64,13 @@ class WebApi
     raise ArgumentError, "unknown keywords: #{unknown}" unless unknown.empty?
 
     opts
+  end
+
+  def dynamic_endpoint?(symbol)
+    return false if @strict || RESERVED_METHODS.include?(symbol)
+    return false if self.class.private_method_defined?(symbol)
+
+    /\A[a-zA-Z_]\w*\z/.match?(symbol.name)
   end
 
   def normalize_call(extension, opts)
