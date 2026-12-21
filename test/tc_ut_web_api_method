@@ -180,6 +180,18 @@ class TestWebApiMethod < Test::Unit::TestCase
     end
   end
 
+  def test_run_charset_encoding
+    bytes = "h\xC3\xA9llo".b
+    resp = FakeResponse.new('200', bytes, 'OK',
+                            { 'content-type' => 'text/plain; charset=utf-8' })
+    result, = with_fake_http(resp) { build_method.run('') }
+    assert_equal [Encoding::UTF_8, 'héllo'], [result.encoding, result]
+    bad = FakeResponse.new('200', bytes, 'OK',
+                           { 'content-type' => 'text/plain; charset=bogus' })
+    raw, = with_fake_http(bad) { build_method.run('') }
+    assert_equal Encoding::ASCII_8BIT, raw.encoding
+  end
+
   def test_build_request
     seen = []
     method = build_method { |req| seen << req.url }

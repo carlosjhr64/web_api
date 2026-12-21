@@ -2,10 +2,13 @@ ArgumentError
 Array
 BASE_DEFAULTS
 BODY_METHODS
+CHARSET_RE
 CRStruct
 CSV
+Codec
 DEFAULT_DUMPER
 DEFAULT_PARSERS
+Encoding
 HTML
 HTTP
 Hash
@@ -34,6 +37,7 @@ _dump
 add
 any
 append_query
+apply_charset
 assign_uri
 attr_accessor
 attr_reader
@@ -49,14 +53,17 @@ call_opts
 callable
 casecmp
 char
+charset
 class
 code
 compact
 content_type
 copy
 cover
+ctype
 data
 data_struct
+decode_response
 default
 default_content_type
 defaults
@@ -76,8 +83,10 @@ escape
 escaped
 extension
 fetch
+find
 first
 flat_map
+force_encoding
 format
 found
 freeze
@@ -89,6 +98,7 @@ hook
 host
 http
 http_response
+i
 include
 include_private
 initialize
@@ -110,6 +120,7 @@ message
 method
 method_missing
 mkcol
+module_function
 move
 n
 name

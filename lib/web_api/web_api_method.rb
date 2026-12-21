@@ -77,9 +77,47 @@ class WebApiMethod
   end
 end
 
+# Encoding helpers for query strings and response charsets.
+# rubocop:disable-next Style/ClassAndModuleChildren, Style/OneClassPerFile
+module WebApiMethod::Codec
+  CHARSET_RE = /;\s*charset\s*=\s*"?([^";\s]+)"?/i
+
+  module_function
+
+  def apply_charset(body, header)
+    charset = header[CHARSET_RE, 1]
+    return body unless body && charset
+
+    body.dup.force_encoding(Encoding.find(charset))
+  rescue ArgumentError
+    body
+  end
+
+  # :reek:TooManyStatements
+  def query_string(data, prefix = nil)
+    data.flat_map do |key, val|
+      name = prefix ? "#{prefix}[#{key}]" : key
+      next query_string(val, name) if val.is_a?(Hash)
+
+      escaped = escape(name)
+      (val.is_a?(Array) ? val : [val]).map { "#{escaped}=#{escape(it)}" }
+    end.join('&')
+  end
+
+  # Escapes value's string representation for query string use.
+  def escape(value)
+    # Contraction of ERB#url_encode method
+    value.to_s.b.gsub(/[^\w\-.~]/n) do |char|
+      format('%%%<byte>02X', byte: char.unpack1('C'))
+    end
+  end
+end
+
 # Prepares and executes an HTTP request for WebApiMethod.
 # rubocop:disable-next Style/ClassAndModuleChildren, Style/OneClassPerFile
 class WebApiMethod::Request
+  include WebApiMethod::Codec
+
   NO_BODY_METHODS = %i[get delete head copy move options trace].freeze
   BODY_METHODS = %i[post put patch lock unlock mkcol propfind proppatch].freeze
 
@@ -98,7 +136,7 @@ class WebApiMethod::Request
   def perform
     response = http_response
     body = WebApiMethod::ResponseError.verify!(response)
-    [body, content_type(response)]
+    decode_response(response, body)
   end
 
   def prepare
@@ -127,8 +165,10 @@ class WebApiMethod::Request
   end
 
   # :reek:UtilityFunction
-  def content_type(response)
-    response['content-type'].to_s.split(';', 2).first.to_s.strip.downcase
+  def decode_response(response, body)
+    header = response['content-type'].to_s
+    ctype = header.split(';', 2).first.to_s.strip.downcase
+    [apply_charset(body, header), ctype]
   end
 
   def dispatch_no_body(type)
@@ -186,26 +226,6 @@ class WebApiMethod::Request
 
     header['Content-Type'] = media_type
   end
-
-  # :reek:TooManyStatements
-  def query_string(data, prefix = nil)
-    data.flat_map do |key, val|
-      name = prefix ? "#{prefix}[#{key}]" : key
-      next query_string(val, name) if val.is_a?(Hash)
-
-      escaped = escape(name)
-      (val.is_a?(Array) ? val : [val]).map { "#{escaped}=#{escape(it)}" }
-    end.join('&')
-  end
-
-  # Escapes value's string representation for query string use.
-  # :reek:UtilityFunction
-  def escape(value)
-    # Contraction of ERB#url_encode method
-    value.to_s.b.gsub(/[^\w\-.~]/n) do |char|
-      format('%%%<byte>02X', byte: char.unpack1('C'))
-    end
-  end
 end
 
-WebApiMethod.private_constant :Request
+WebApiMethod.private_constant :Request, :Codec
