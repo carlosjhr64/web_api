@@ -27,8 +27,18 @@ class WebApi
   # :reek:Attribute
   attr_accessor :strict
 
+  def freeze
+    @defaults.freeze
+    @webmethods.freeze
+    super
+  end
+
   def initialize(base = '', **opts, &block)
-    @defaults = BASE_DEFAULTS.merge(validate_options(opts).compact, base:)
+    clean = validate_options(opts).compact
+    @defaults = BASE_DEFAULTS.merge(
+      clean, base:, data: (clean[:data] || {}).dup,
+             header: (clean[:header] || {}).dup
+    )
     @block = block
     @strict = false
     @webmethods = {}
@@ -87,5 +97,13 @@ class WebApi
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )
+  end
+
+  def initialize_copy(_other)
+    super
+    @defaults = @defaults.merge(
+      data: @defaults[:data].dup, header: @defaults[:header].dup
+    )
+    @webmethods = @webmethods.dup
   end
 end

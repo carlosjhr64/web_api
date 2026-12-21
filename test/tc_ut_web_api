@@ -57,6 +57,24 @@ module WebApiLayerTests
     assert_equal({ 'a' => '1', 'b' => '2', 'c' => '2' }, req.data)
     assert_equal %w[1 2 2], req.header.values_at('H1', 'H2', 'H3')
   end
+
+  def test_initialize_copy_and_caller_hash_isolation
+    data = { 'a' => '1' }
+    api = WebApi.new(WebApiTestHelpers::BASE, data:, dumper: :none)
+    data['a'] = 'mutated'
+    api.add(:one, 'first')
+    copy = api.dup
+    copy.add(:one, 'second')
+    assert_equal ['/v1/first?a=1', '/v1/second?a=1'],
+                 [capture_request(api, :one).uri,
+                  capture_request(copy, :one).uri]
+  end
+
+  def test_freeze
+    api = WebApi.new(WebApiTestHelpers::BASE, dumper: :none).freeze
+    assert_raise(FrozenError) { api.add(:one) }
+    assert_raise(FrozenError) { capture_request(api, :auto) }
+  end
 end
 
 # Unit tests for WebApi.

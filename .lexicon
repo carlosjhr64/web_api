@@ -34,6 +34,7 @@ VERSION
 WebApi
 WebApiMethod
 _dump
+_other
 add
 any
 append_query
@@ -56,6 +57,7 @@ casecmp
 char
 charset
 class
+clean
 code
 compact
 content_type
@@ -104,6 +106,7 @@ i
 include
 include_private
 initialize
+initialize_copy
 is_a
 it
 join
