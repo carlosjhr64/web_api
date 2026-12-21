@@ -42,12 +42,22 @@ class WebApiMethod
 
   private
 
-  # :reek:UtilityFunction
   def parse_body(body, content_type, parser)
     return '' if body.to_s.empty?
 
-    callable = parser.is_a?(Hash) ? parser[content_type] : parser
-    callable && callable != :none ? callable.call(body) : body
+    callable = resolve_parser(parser, content_type)
+    callable ? callable.call(body) : body
+  end
+
+  # :reek:UtilityFunction
+  def resolve_parser(parser, content_type)
+    found = parser
+    if parser.is_a?(Hash)
+      found = parser.fetch(content_type) do
+        parser.fetch('application/json', nil) if content_type.end_with?('+json')
+      end
+    end
+    found unless found == :none
   end
 
   # :reek:ControlParameter
@@ -118,7 +128,7 @@ class WebApiMethod::Request
 
   # :reek:UtilityFunction
   def content_type(response)
-    response['content-type'].to_s.sub(/;.*$/, '')
+    response['content-type'].to_s.split(';', 2).first.to_s.strip.downcase
   end
 
   def dispatch_no_body(type)

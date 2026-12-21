@@ -56,14 +56,8 @@ module WebApiMethodTestHelpers
   end
 end
 
-# Unit tests for WebApiMethod and its internal Request helper.
-class TestWebApiMethod < Test::Unit::TestCase
-  include TestModule
-  include WebApiMethodTestHelpers
-
-  def test_coverage = coverage(WebApiMethod)
-  def test_initialize = assert_instance_of(WebApiMethod, build_method)
-
+# Request-encoding and payload tests for WebApiMethod.
+module WebApiMethodRequestTests
   def test_run_get_query_and_escape
     req = capture_run(build_method, '?page=1', data: { 'q' => 'a b&c' })
     assert_equal ['https', 'api.example.org', 443],
@@ -103,6 +97,16 @@ class TestWebApiMethod < Test::Unit::TestCase
                                      header: { 'content-type' => 'text/plain' })
     assert_equal({ 'content-type' => 'text/plain' }, custom.header)
   end
+end
+
+# Unit tests for WebApiMethod and its internal Request helper.
+class TestWebApiMethod < Test::Unit::TestCase
+  include TestModule
+  include WebApiMethodTestHelpers
+  include WebApiMethodRequestTests
+
+  def test_coverage = coverage(WebApiMethod)
+  def test_initialize = assert_instance_of(WebApiMethod, build_method)
 
   def test_run_http_dispatch_and_parse
     resp = FakeResponse.new('200', '42', 'OK',
@@ -153,6 +157,27 @@ class TestWebApiMethod < Test::Unit::TestCase
     assert_equal 'HI', method.send(:parse_body, 'hi', 't/p', { 't/p' => up })
     assert_equal '', method.send(:parse_body, nil, 't/p', { 't/p' => up })
     assert_equal '', method.send(:parse_body, '', 't/p', { 't/p' => up })
+  end
+
+  def test_resolve_parser
+    method = build_method
+    json_fn = ->(body) { "J:#{body}" }
+    parsers = { 'application/json' => json_fn }.tap { it.default = :none }
+    assert_equal json_fn, method.send(:resolve_parser, parsers,
+                                      'application/vnd.api+json')
+    assert_equal json_fn, method.send(:resolve_parser, parsers,
+                                      'application/problem+json')
+    assert_nil method.send(:resolve_parser, parsers, 'text/plain')
+  end
+
+  def test_run_content_type_normalization
+    parsers = { 'application/json' => ->(body) { "J:#{body}" } }
+    ['Application/JSON', 'application/json ; charset=utf-8',
+     'application/vnd.api+json'].each do |ctype|
+      resp = FakeResponse.new('200', '{}', 'OK', { 'content-type' => ctype })
+      result, = with_fake_http(resp) { build_method(parser: parsers).run('') }
+      assert_equal 'J:{}', result
+    end
   end
 
   def test_build_request
