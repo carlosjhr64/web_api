@@ -40,7 +40,8 @@ begin
   line = "#{OPTIONS.code} #{description}"
   line = "#{line} #{reference}" if OPTIONS.ref && reference
   puts line
-rescue WebApiMethod::ResponseError => e
+rescue WebApiMethod::ResponseError,
+       SocketError, SystemCallError, Timeout::Error => e
   warn e.message
   exit 1
 end

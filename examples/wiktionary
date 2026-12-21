@@ -37,7 +37,8 @@ begin
   definitions(doc, limit).each_with_index do |line, idx|
     puts "#{idx + 1}. #{line}"
   end
-rescue WebApiMethod::ResponseError => e
+rescue WebApiMethod::ResponseError,
+       SocketError, SystemCallError, Timeout::Error => e
   warn e.message
   exit 1
 end
