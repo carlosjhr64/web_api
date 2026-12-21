@@ -19,12 +19,51 @@ module WebApiTestHelpers
     end
     captured
   end
+
+  def build_layered_api
+    api = WebApi.new(
+      BASE, type: :get, data: { 'a' => '1', 'b' => '1' },
+            header: { 'H1' => '1', 'H2' => '1' }, dumper: ->(_) { 'L1' }
+    )
+    api.add(
+      :service, 'svc/', type: :post, data: { 'b' => '2', 'c' => '2' },
+                        header: { 'H2' => '2', 'H3' => '2' },
+                        dumper: ->(_) { 'L2' }
+    )
+    api
+  end
+end
+
+# Three-layer override tests for WebApi.
+module WebApiLayerTests
+  def test_three_layer_overrides
+    api = build_layered_api
+    req = capture_request(
+      api, :service, 'end', type: :put, data: { 'c' => '3', 'd' => '3' },
+                            header: { 'H3' => '3', 'H4' => '3' }, dumper: :none
+    )
+    assert_equal ['/v1/svc/end', :put, :none], [req.uri, req.type, req.dumper]
+    assert_equal({ 'a' => '1', 'b' => '2', 'c' => '3', 'd' => '3' }, req.data)
+    assert_equal %w[1 2 3 3], req.header.values_at('H1', 'H2', 'H3', 'H4')
+    assert_equal 'a=1&b=2&c=3&d=3', req.payload
+  end
+
+  def test_layer_three_does_not_mutate_layer_two
+    api = build_layered_api
+    capture_request(api, :service, 'x', type: :put, data: { 'd' => '3' },
+                                        dumper: :none)
+    req = capture_request(api, :service, 'y', type: nil)
+    assert_equal ['/v1/svc/y', :post, 'L2'], [req.uri, req.type, req.payload]
+    assert_equal({ 'a' => '1', 'b' => '2', 'c' => '2' }, req.data)
+    assert_equal %w[1 2 2], req.header.values_at('H1', 'H2', 'H3')
+  end
 end
 
 # Unit tests for WebApi.
 class TestWebApi < Test::Unit::TestCase
   include TestModule
   include WebApiTestHelpers
+  include WebApiLayerTests
 
   def test_coverage = coverage(WebApi)
 
