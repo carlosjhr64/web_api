@@ -1,0 +1,145 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'socket'
+require 'test/unit'
+require 'web_api'
+
+# Minimal offline HTTP/1.1 loopback server for wire-level tests.
+class LoopbackServer
+  attr_reader :port, :requests
+
+  def initialize(&handler)
+    @server = TCPServer.new('127.0.0.1', 0)
+    @port = @server.addr[1]
+    @requests = []
+    @handler = handler
+    @thread = Thread.new { serve }
+  end
+
+  def close
+    @server.close unless @server.closed?
+    @thread.join(1)
+  end
+
+  private
+
+  def serve
+    loop { handle(@server.accept) }
+  rescue IOError, Errno::EBADF
+    nil
+  end
+
+  def handle(sock)
+    req = read_request(sock)
+    @requests << req
+    sock.write(@handler.call(req))
+  rescue IOError, Errno::EPIPE, Errno::ECONNRESET
+    nil
+  ensure
+    sock&.close
+  end
+
+  # :reek:UtilityFunction
+  def read_request(sock)
+    line = sock.gets("\r\n")&.chomp
+    headers = read_headers(sock)
+    len = headers['content-length'].to_i
+    { line:, headers:, body: len.positive? ? sock.read(len) : '' }
+  end
+
+  # :reek:UtilityFunction
+  def read_headers(sock)
+    headers = {}
+    while (row = sock.gets("\r\n")) && row != "\r\n"
+      key, val = row.chomp.split(/:\s*/, 2)
+      headers[key.downcase] = val
+    end
+    headers
+  end
+end
+
+# Offline wire-level integration tests against a local loopback socket.
+class TestWire < Test::Unit::TestCase
+  def test_wire_get_query_and_vnd_json
+    body = '{"msg":"café"}'.b
+    resp = http_reply('200 OK', 'application/vnd.api+json; charset=utf-8', body)
+    with_server(->(_) { resp }) do |srv, base|
+      api = WebApi.new(base)
+      api.add(:search)
+      res = api.search(data: { 'a b' => '1', 'list' => [{ 'id' => 2 }] })
+      assert_equal({ 'msg' => 'café' }, res)
+      assert_equal 'GET /v1/search?a%20b=1&list%5B%5D%5Bid%5D=2 HTTP/1.1',
+                   srv.requests.first[:line]
+    end
+  end
+
+  def test_wire_post_json_and_decoded_basic_auth
+    resp = http_reply('200 OK', 'text/plain', 'ok')
+    with_server(->(_) { resp }) do |srv, base|
+      auth_base = base.sub('http://', 'http://user:p%40ss%3A+1@')
+      api = WebApi.new(auth_base)
+      api.add(:items, type: :post)
+      assert_equal 'ok', api.items(data: { 'n' => 1 })
+      req = srv.requests.first
+      assert_equal "Basic #{['user:p@ss:+1'].pack('m0')}",
+                   req[:headers]['authorization']
+      assert_equal ['application/json', '{"n":1}'],
+                   [req[:headers]['content-type'], req[:body]]
+    end
+  end
+
+  def test_wire_204_empty_body
+    resp = "HTTP/1.1 204 No Content\r\nContent-Type: application/json\r\n" \
+           "Connection: close\r\n\r\n"
+    with_server(->(_) { resp }) do |_, base|
+      api = WebApi.new(base)
+      api.add(:ping)
+      assert_equal '', api.ping
+    end
+  end
+
+  def test_wire_error_charset_and_headers
+    body = "caf\xC3\xA9".b
+    extra = "Retry-After: 30\r\n"
+    resp = http_reply('429 Too Many Requests', 'text/plain; charset=utf-8',
+                      body, extra)
+    with_server(->(_) { resp }) do |_, base|
+      api = WebApi.new(base)
+      api.add(:limited)
+      err = assert_raise(WebApiMethod::ResponseError) { api.limited }
+      assert_equal [429, 'café', Encoding::UTF_8, '30'],
+                   [err.code, err.body, err.body.encoding,
+                    err.response['retry-after']]
+    end
+  end
+
+  def test_wire_timeout_does_not_retry
+    slow = lambda do |_|
+      sleep 0.2
+      http_reply('200 OK', 'text/plain', 'late')
+    end
+    with_server(slow) do |srv, base|
+      api = WebApi.new(base, timeout: 0.05)
+      api.add(:slow)
+      assert_raise(Net::ReadTimeout) { api.slow }
+      assert_equal 1, srv.requests.size
+    end
+  end
+
+  private
+
+  def with_server(handler)
+    server = LoopbackServer.new(&handler)
+    yield server, "http://127.0.0.1:#{server.port}/v1/"
+  ensure
+    server&.close
+  end
+
+  # :reek:UtilityFunction
+  def http_reply(status, ctype, body, extra = '')
+    "HTTP/1.1 #{status}\r\nContent-Type: #{ctype}\r\n" \
+      "Content-Length: #{body.bytesize}\r\n#{extra}Connection: close\r\n\r\n" \
+      "#{body}"
+  end
+end
