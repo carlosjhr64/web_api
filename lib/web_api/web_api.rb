@@ -28,7 +28,7 @@ class WebApi
   attr_accessor :strict
 
   def initialize(base = '', **opts, &block)
-    @defaults = BASE_DEFAULTS.merge(validate_options(opts), base:)
+    @defaults = BASE_DEFAULTS.merge(validate_options(opts).compact, base:)
     @block = block
     @strict = false
     @webmethods = {}
