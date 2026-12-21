@@ -20,7 +20,7 @@ OK
 OPTION_KEYS
 Open
 OpenSSL
-RESERVED_METHODS
+PROTOCOL_METHOD_RE
 Request
 ResponseError
 Ruby33
@@ -33,7 +33,6 @@ VERIFY_NONE
 VERSION
 WebApi
 WebApiMethod
-_dump
 _other
 add
 any
@@ -116,7 +115,6 @@ key
 keys
 lock
 map
-marshal_dump
 match
 merge
 merge_defaults
@@ -181,17 +179,9 @@ symbol
 tap
 target
 timeout
-to_a
-to_ary
-to_f
-to_hash
+to_
 to_i
-to_int
-to_io
-to_proc
-to_regexp
 to_s
-to_str
 to_sym
 trace
 type

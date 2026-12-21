@@ -71,7 +71,9 @@ module WebApiLayerTests
   end
 
   def test_freeze
-    api = WebApi.new(WebApiTestHelpers::BASE, dumper: :none).freeze
+    api = WebApi.new(WebApiTestHelpers::BASE, dumper: :none)
+    api.strict = false
+    api.freeze
     assert_raise(FrozenError) { api.add(:one) }
     assert_raise(FrozenError) { capture_request(api, :auto) }
   end
@@ -94,6 +96,19 @@ module WebApiLayerTests
     assert_raise(ArgumentError) { api.add(:add) }
     assert_equal :custom, api.send(:validate_name, 'custom')
   end
+
+  def test_dynamic_protocol_probes
+    api = WebApi.new(WebApiTestHelpers::BASE, dumper: :none)
+    api.strict = false
+    assert_raise(TypeError) { File.path(api) }
+    assert_raise(TypeError) { 1 + api }
+    assert_not_respond_to api, :coerce
+    assert_equal false, (api in [_])
+  end
+
+  def test_initialize_unknown_keyword
+    assert_raise(ArgumentError) { WebApi.new(WebApiTestHelpers::BASE, bogus: 1) }
+  end
 end
 
 # Unit tests for WebApi.
@@ -106,41 +121,40 @@ class TestWebApi < Test::Unit::TestCase
 
   def test_initialize
     api = WebApi.new(BASE, header: { 'X-App' => 'test' }, dumper: :none)
-    assert_equal false, api.strict
+    assert_equal true, api.strict
     assert_match(/\A\d+\.\d+\.\d+\z/, WebApi::VERSION)
-  end
-
-  def test_initialize_unknown_keyword
-    assert_raise(ArgumentError) { WebApi.new(BASE, bogus: 1) }
   end
 
   def test_strict
     api = WebApi.new(BASE, dumper: :none)
-    assert_equal false, api.strict
-    api.strict = true
     assert_equal true, api.strict
+    api.strict = false
+    assert_equal false, api.strict
   end
 
   def test_strict_set
     api = WebApi.new(BASE, dumper: :none)
-    api.strict = true
     assert_raise(NoMethodError) { api.unregistered }
+    api.strict = false
+    assert_equal '/v1/unregistered', capture_request(api, :unregistered).uri
   end
 
   def test_respond_to_missing_predicate
     api = WebApi.new(BASE, dumper: :none)
-    assert_respond_to api, :anything
-    assert_not_respond_to api, :to_ary
-    assert_not_respond_to api, :to_hash
-    assert_not_respond_to api, :validate_options
-    api.strict = true
     assert_not_respond_to api, :anything
     api.add(:known)
     assert_respond_to api, :known
+    api.strict = false
+    assert_respond_to api, :anything
+    %i[to_ary to_hash to_path to_h to_c to_r deconstruct deconstruct_keys
+       coerce marshal_dump _dump validate_options].each do |name|
+      assert_not_respond_to api, name
+    end
   end
 
   def test_dynamic_endpoint_predicate
     api = WebApi.new(BASE, dumper: :none)
+    api.strict = false
     assert_equal [api], Array(api)
     assert_nil String.try_convert(api)
     assert_nil Hash.try_convert(api)
@@ -172,6 +186,7 @@ class TestWebApi < Test::Unit::TestCase
 
   def test_method_missing_auto_adds
     api = WebApi.new(BASE, dumper: :none)
+    api.strict = false
     req = capture_request(api, :widgets, '/list')
     assert_equal '/v1/widgets/list', req.uri
     assert_equal :get, req.type

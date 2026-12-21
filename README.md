@@ -63,8 +63,8 @@ Additional notes:
 * `#add(:foo)` defaults the path extension to `'foo'`.
 * Passing a `Hash` as the first argument to `#<method>` is shorthand for
   `#<method>('', data: hash)`.
-* Set `api.strict = true` to raise `NoMethodError` instead of auto-adding
-  unregistered endpoints.
+* Set `api.strict = false` to auto-add unregistered endpoints on first call
+  (strict mode is enabled by default).
 * Non-2xx responses raise `WebApiMethod::ResponseError` (exposing `#code`,
   `#body`, and `#response`).
 * `JSON`, `CSV`, and `Nokogiri` are autoloaded only when actually used.

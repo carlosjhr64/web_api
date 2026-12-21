@@ -20,10 +20,7 @@ class WebApi
   }.freeze
 
   OPTION_KEYS = BASE_DEFAULTS.keys.freeze
-  RESERVED_METHODS = %i[
-    to_a to_ary to_f to_hash to_i to_int to_io to_proc to_regexp to_str
-    marshal_dump _dump
-  ].freeze
+  PROTOCOL_METHOD_RE = /\A(?:to_|deconstruct|marshal_|_dump\z|_load\z|coerce\z)/
 
   # :reek:Attribute
   attr_accessor :strict
@@ -46,7 +43,7 @@ class WebApi
              header: (clean[:header] || {}).dup
     )
     @block = block
-    @strict = false
+    @strict = true
     @webmethods = {}
   end
 
@@ -84,10 +81,10 @@ class WebApi
   end
 
   def dynamic_endpoint?(symbol)
-    return false if @strict || RESERVED_METHODS.include?(symbol)
-    return false if self.class.private_method_defined?(symbol)
+    return false if @strict || self.class.private_method_defined?(symbol)
 
-    /\A[a-zA-Z_]\w*\z/.match?(symbol.name)
+    name = symbol.name
+    /\A[a-zA-Z_]\w*\z/.match?(name) && !PROTOCOL_METHOD_RE.match?(name)
   end
 
   def normalize_call(extension, opts)
