@@ -107,6 +107,7 @@ include
 include_private
 initialize
 initialize_copy
+inspect
 is_a
 it
 join
@@ -171,6 +172,7 @@ slice
 split
 strict
 strip
+sub
 symbol
 tap
 target

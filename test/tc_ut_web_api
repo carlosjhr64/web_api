@@ -75,6 +75,17 @@ module WebApiLayerTests
     assert_raise(FrozenError) { api.add(:one) }
     assert_raise(FrozenError) { capture_request(api, :auto) }
   end
+
+  def test_inspect
+    api = WebApi.new('https://user:secret@api.example.org/v1/',
+                     header: { 'Authorization' => 'Bearer TOPSECRET' })
+    api.add(:items)
+    shown = api.inspect
+    assert_not_include shown, 'TOPSECRET'
+    assert_not_include shown, 'secret'
+    assert_include shown, '[REDACTED]@api.example.org/v1/'
+    assert_include shown, 'endpoints=[:items]'
+  end
 end
 
 # Unit tests for WebApi.

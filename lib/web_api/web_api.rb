@@ -33,6 +33,11 @@ class WebApi
     super
   end
 
+  def inspect
+    base = @defaults[:base].sub(%r{://[^/@]+@}, '://[REDACTED]@')
+    "#<#{self.class} base=#{base.inspect} endpoints=#{@webmethods.keys}>"
+  end
+
   def initialize(base = '', **opts, &block)
     clean = validate_options(opts).compact
     @defaults = BASE_DEFAULTS.merge(
