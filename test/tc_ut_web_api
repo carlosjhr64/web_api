@@ -4,11 +4,27 @@
 require_relative 'test_helper'
 require 'web_api'
 
+# Shared helpers for WebApi unit tests.
+module WebApiTestHelpers
+  BASE = 'https://api.example.org/v1/'
+
+  private
+
+  # :reek:UtilityFunction
+  def capture_request(api, method_name, *, **)
+    captured = nil
+    api.public_send(method_name, *, **) do |req|
+      captured = req
+      break
+    end
+    captured
+  end
+end
+
 # Unit tests for WebApi.
 class TestWebApi < Test::Unit::TestCase
   include TestModule
-
-  BASE = 'https://api.example.org/v1/'
+  include WebApiTestHelpers
 
   def test_coverage = coverage(WebApi)
 
@@ -70,6 +86,14 @@ class TestWebApi < Test::Unit::TestCase
     assert_equal %w[x y], [req.header['H1'], req.header['H2']]
   end
 
+  def test_add_string_name
+    api = WebApi.new(BASE, dumper: :none)
+    api.strict = true
+    api.add('items', 'things/')
+    assert_respond_to api, :items
+    assert_equal '/v1/things/1', capture_request(api, :items, '1').uri
+  end
+
   def test_method_missing_auto_adds
     api = WebApi.new(BASE, dumper: :none)
     req = capture_request(api, :widgets, '/list')
@@ -109,17 +133,5 @@ class TestWebApi < Test::Unit::TestCase
     assert_equal :post, merged[:type]
     assert_equal({ 'a' => 1, 'b' => 2 }, merged[:data])
     assert_equal({ 'X' => '1' }, merged[:header])
-  end
-
-  private
-
-  # :reek:UtilityFunction
-  def capture_request(api, method_name, *, **)
-    captured = nil
-    api.public_send(method_name, *, **) do |req|
-      captured = req
-      break
-    end
-    captured
   end
 end

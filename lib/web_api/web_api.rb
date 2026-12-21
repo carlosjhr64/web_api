@@ -51,7 +51,7 @@ class WebApi
   def add(method, target = method.to_s, **opts, &block)
     merged = merge_defaults(validate_options(opts))
     hook = block || @block
-    @webmethods[method] = WebApiMethod.new(
+    @webmethods[method.to_sym] = WebApiMethod.new(
       @defaults[:base] + target, merged, &hook
     )
   end

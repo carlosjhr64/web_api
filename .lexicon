@@ -180,6 +180,7 @@ to_proc
 to_regexp
 to_s
 to_str
+to_sym
 trace
 type
 unknown
