@@ -8,7 +8,8 @@ FakeResponse = Struct.new(:code, :body, :message, :headers) do
   def [](key) = headers[key]
 end
 
-FakeHttp = Struct.new(:calls, :response, :use_ssl, :verify_mode) do
+FakeHttp = Struct.new(:calls, :response, :use_ssl, :verify_mode,
+                      :open_timeout, :read_timeout, :write_timeout) do
   def get(uri, header) = record(:get, uri, nil, header)
   def post(uri, payload, header) = record(:post, uri, payload, header)
   def put(uri, payload, header) = record(:put, uri, payload, header)
@@ -106,6 +107,20 @@ module WebApiMethodRequestTests
     hdr = { 'authorization' => 'Bearer x' }
     assert_equal hdr, capture_run(method, '', header: hdr).header
   end
+
+  def test_run_verify_ssl_false
+    resp = FakeResponse.new('200', 'ok', 'OK', {})
+    _, fake = with_fake_http(resp) { build_method(verify_ssl: false).run('') }
+    assert_equal [true, OpenSSL::SSL::VERIFY_NONE],
+                 [fake.use_ssl, fake.verify_mode]
+  end
+
+  def test_run_timeout
+    resp = FakeResponse.new('200', 'ok', 'OK', {})
+    _, fake = with_fake_http(resp) { build_method(timeout: 5).run('') }
+    assert_equal [5, 5, 5],
+                 [fake.open_timeout, fake.read_timeout, fake.write_timeout]
+  end
 end
 
 # Unit tests for WebApiMethod and its internal Request helper.
@@ -125,13 +140,6 @@ class TestWebApiMethod < Test::Unit::TestCase
     result, fake = with_fake_http(resp) { method.run('/7') }
     assert_equal [84, true, nil], [result, fake.use_ssl, fake.verify_mode]
     assert_equal [[:get, '/items/7', nil, {}]], fake.calls
-  end
-
-  def test_run_verify_ssl_false
-    resp = FakeResponse.new('200', 'ok', 'OK', {})
-    _, fake = with_fake_http(resp) { build_method(verify_ssl: false).run('') }
-    assert_equal [true, OpenSSL::SSL::VERIFY_NONE],
-                 [fake.use_ssl, fake.verify_mode]
   end
 
   def test_run_empty_and_nil_body

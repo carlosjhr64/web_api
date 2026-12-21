@@ -60,6 +60,7 @@ class
 clean
 code
 compact
+configure_http
 content_type
 copy
 cover
@@ -133,6 +134,7 @@ net_http
 new
 none
 normalize_call
+open_timeout
 options
 opts
 pack
@@ -156,6 +158,7 @@ put
 query
 query_string
 raise
+read_timeout
 registered
 req
 req_uri
@@ -176,6 +179,7 @@ sub
 symbol
 tap
 target
+timeout
 to_a
 to_ary
 to_f
@@ -205,3 +209,4 @@ verify
 verify_mode
 verify_ssl
 webmethods
+write_timeout

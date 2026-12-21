@@ -51,7 +51,7 @@ class WebApiMethod
 
   def merge_options(opts)
     @defaults.merge(
-      opts.slice(:type, :dumper, :parser, :verify_ssl).compact,
+      opts.slice(:type, :dumper, :parser, :verify_ssl, :timeout).compact,
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )
@@ -136,6 +136,7 @@ class WebApiMethod::Request
     @data_struct.header = opts[:header].dup
     @data_struct.dumper = opts[:dumper]
     @verify_ssl = opts.fetch(:verify_ssl, true)
+    @timeout = opts[:timeout]
   end
 
   def prepare
@@ -188,12 +189,19 @@ class WebApiMethod::Request
   end
 
   def net_http
-    http = Net::HTTP.new(@data_struct.host, @data_struct.port)
-    return http unless @data_struct.scheme == 'https'
+    Net::HTTP.new(@data_struct.host, @data_struct.port)
+             .tap { configure_http(it) }
+  end
+
+  # :reek:FeatureEnvy
+  def configure_http(http)
+    if @timeout
+      http.open_timeout = http.read_timeout = http.write_timeout = @timeout
+    end
+    return unless @data_struct.scheme == 'https'
 
     http.use_ssl = true
     http.verify_mode = OpenSSL::SSL::VERIFY_NONE unless @verify_ssl
-    http
   end
 
   def encode_request(uri)

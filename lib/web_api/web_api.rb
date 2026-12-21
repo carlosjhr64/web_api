@@ -15,7 +15,8 @@ class WebApi
     header: {}.freeze,
     dumper: DEFAULT_DUMPER,
     parser: DEFAULT_PARSERS,
-    verify_ssl: true
+    verify_ssl: true,
+    timeout: nil
   }.freeze
 
   OPTION_KEYS = BASE_DEFAULTS.keys.freeze
@@ -98,7 +99,7 @@ class WebApi
 
   def merge_defaults(opts)
     @defaults.slice(*OPTION_KEYS).merge(
-      opts.slice(:type, :dumper, :parser, :verify_ssl).compact,
+      opts.slice(:type, :dumper, :parser, :verify_ssl, :timeout).compact,
       data: @defaults[:data].merge(opts[:data] || {}),
       header: @defaults[:header].merge(opts[:header] || {})
     )
