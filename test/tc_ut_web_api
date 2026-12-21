@@ -74,13 +74,24 @@ module WebApiLayerTests
     api = WebApi.new('https://u:pw@api.example.org/v1/',
                      header: { 'Authorization' => 'Bearer SECRET' },
                      dumper: :none)
-    api.add(:existing)
     api.strict = false
     api.freeze
     err = assert_raise(FrozenError) { capture_request(api, :auto) }
     assert_not_include err.message, 'SECRET'
     assert_not_include err.message, 'pw'
-    assert_raise(FrozenError) { api.add(:one) }
+    defaults = api.instance_variable_get(:@defaults)
+    assert_equal [true, true], defaults.values_at(:data, :header).map(&:frozen?)
+  end
+
+  def test_initialize_clone
+    api = WebApi.new(WebApiTestHelpers::BASE, dumper: :none)
+    api.strict = false
+    api.freeze
+    cloned = api.clone
+    assert_raise(FrozenError) { cloned.add(:one) }
+    assert_raise(FrozenError) { capture_request(cloned, :auto) }
+    assert_equal true, cloned.instance_variable_get(:@webmethods).frozen?
+    assert_equal true, cloned.instance_variable_get(:@defaults)[:header].frozen?
   end
 
   def test_inspect

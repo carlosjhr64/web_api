@@ -26,6 +26,7 @@ class WebApi
   attr_accessor :strict
 
   def freeze
+    @defaults.values_at(:data, :header).each(&:freeze)
     @defaults.freeze
     @webmethods.freeze
     super
@@ -118,5 +119,11 @@ class WebApi
       data: @defaults[:data].dup, header: @defaults[:header].dup
     )
     @webmethods = @webmethods.dup
+  end
+
+  # :reek:ControlParameter
+  def initialize_clone(other, freeze: nil)
+    super
+    self.freeze if freeze || (freeze != false && other.frozen?)
   end
 end

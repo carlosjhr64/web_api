@@ -83,6 +83,7 @@ dump_payload
 dumper
 dup
 dynamic_endpoint
+each
 empty
 encode_param
 encode_request
@@ -110,6 +111,7 @@ i
 include
 include_private
 initialize
+initialize_clone
 initialize_copy
 inspect
 is_a
@@ -140,6 +142,7 @@ normalize_call
 open_timeout
 options
 opts
+other
 pack
 parse
 parse_body
@@ -204,6 +207,7 @@ validate_name
 validate_options
 validated
 value
+values_at
 verify
 verify_mode
 verify_ssl
