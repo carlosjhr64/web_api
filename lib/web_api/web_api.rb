@@ -40,11 +40,10 @@ class WebApi
   end
 
   def method_missing(symbol, extension = '', **opts, &)
-    unless @webmethods.key?(symbol)
-      super unless dynamic_endpoint?(symbol)
-      add(symbol)
-    end
+    registered = @webmethods.key?(symbol)
+    super unless registered || dynamic_endpoint?(symbol)
     extension, call_opts = normalize_call(extension, opts)
+    add(symbol) unless registered
     @webmethods[symbol].run(extension, call_opts, &)
   end
 
@@ -77,6 +76,7 @@ class WebApi
   def normalize_call(extension, opts)
     validated = validate_options(opts)
     return [extension, validated] if extension.is_a?(String)
+    raise ArgumentError, 'ambiguous data arguments' if validated.key?(:data)
 
     ['', validated.merge(data: extension)]
   end

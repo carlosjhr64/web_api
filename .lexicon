@@ -150,6 +150,7 @@ put
 query
 query_string
 raise
+registered
 req
 req_uri
 request_uri

@@ -98,6 +98,9 @@ class TestWebApi < Test::Unit::TestCase
     assert_equal ['sub', { type: :head }], [ext, opts]
     ext, opts = api.send(:normalize_call, { 'k' => 'v' }, {})
     assert_equal ['', { data: { 'k' => 'v' } }], [ext, opts]
+    assert_raise(ArgumentError) do
+      api.send(:normalize_call, { 'a' => '1' }, { data: { 'b' => '2' } })
+    end
   end
 
   def test_merge_defaults
