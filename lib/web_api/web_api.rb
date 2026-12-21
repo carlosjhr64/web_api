@@ -62,6 +62,8 @@ class WebApi
 
   # :reek:ControlParameter
   def add(method, target = method.to_s, **opts, &block)
+    raise FrozenError, "can't modify frozen #{inspect}" if frozen?
+
     name = validate_name(method)
     merged = merge_defaults(validate_options(opts))
     hook = block || @block

@@ -9,6 +9,7 @@ Codec
 DEFAULT_DUMPER
 DEFAULT_PARSERS
 Encoding
+FrozenError
 HTML
 HTTP
 Hash
@@ -96,6 +97,7 @@ force_encoding
 format
 found
 freeze
+frozen
 get
 gsub
 head

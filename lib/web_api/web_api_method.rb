@@ -32,6 +32,11 @@ class WebApiMethod
     @block = block
   end
 
+  def inspect
+    target = @target.sub(%r{://[^/@]+@}, '://[REDACTED]@')
+    "#<#{self.class} target=#{target.inspect}>"
+  end
+
   def run(extension, opts = {}, &)
     merged = merge_options(opts)
     req = build_request(extension, merged, &)

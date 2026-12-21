@@ -138,6 +138,17 @@ class TestWebApiMethod < Test::Unit::TestCase
   def test_coverage = coverage(WebApiMethod)
   def test_initialize = assert_instance_of(WebApiMethod, build_method)
 
+  def test_inspect
+    method = WebApiMethod.new(
+      'https://u:pw@api.example.org/items',
+      BASE_OPTS.merge(header: { 'Authorization' => 'Bearer SECRET' })
+    )
+    shown = method.inspect
+    assert_not_include shown, 'SECRET'
+    assert_not_include shown, 'pw'
+    assert_include shown, '[REDACTED]@api.example.org/items'
+  end
+
   def test_run_http_dispatch_and_parse
     resp = FakeResponse.new('200', '42', 'OK',
                             { 'content-type' => 'text/num; utf-8' })
