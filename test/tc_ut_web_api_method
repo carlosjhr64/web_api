@@ -100,10 +100,11 @@ module WebApiMethodRequestTests
   end
 
   def test_run_url_userinfo_basic_auth
-    url = 'http://user:secret@api.example.org/items'
+    url = 'http://user:p%40ss%3A+1@api.example.org/items'
     method = WebApiMethod.new(url, WebApiMethodTestHelpers::BASE_OPTS)
     req = capture_run(method, '')
-    assert_equal 'Basic dXNlcjpzZWNyZXQ=', req.header['Authorization']
+    expected = "Basic #{['user:p@ss:+1'].pack('m0')}"
+    assert_equal expected, req.header['Authorization']
     hdr = { 'authorization' => 'Bearer x' }
     assert_equal hdr, capture_run(method, '', header: hdr).header
   end

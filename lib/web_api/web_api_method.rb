@@ -103,6 +103,13 @@ module WebApiMethod::Codec
     end.join('&')
   end
 
+  def basic_auth(userinfo)
+    user, pass = userinfo.split(':', 2)
+    creds = "#{URI.decode_uri_component(user)}:" \
+            "#{URI.decode_uri_component(pass.to_s)}"
+    "Basic #{[creds].pack('m0')}"
+  end
+
   # Escapes value's string representation for query string use.
   def escape(value)
     # Contraction of ERB#url_encode method
@@ -176,10 +183,7 @@ class WebApiMethod::Request
   end
 
   def apply_userinfo(userinfo)
-    return unless userinfo
-
-    creds = userinfo.include?(':') ? userinfo : "#{userinfo}:"
-    default_header('Authorization', "Basic #{[creds].pack('m0')}")
+    default_header('Authorization', basic_auth(userinfo)) if userinfo
   end
 
   def dispatch_body(type)

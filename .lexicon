@@ -45,6 +45,7 @@ attr_reader
 autoload
 b
 base
+basic_auth
 block
 body
 build_request
@@ -68,6 +69,7 @@ ctype
 data
 data_struct
 decode_response
+decode_uri_component
 default
 default_header
 defaults
@@ -140,6 +142,7 @@ pack
 parse
 parse_body
 parser
+pass
 patch
 payload
 perform
@@ -191,6 +194,7 @@ unpack1
 uri
 url
 use_ssl
+user
 userinfo
 val
 validate_name
