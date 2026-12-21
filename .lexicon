@@ -38,6 +38,7 @@ add
 any
 append_query
 apply_charset
+apply_userinfo
 assign_uri
 attr_accessor
 attr_reader
@@ -60,12 +61,13 @@ compact
 content_type
 copy
 cover
+creds
 ctype
 data
 data_struct
 decode_response
 default
-default_content_type
+default_header
 defaults
 delete
 dispatch_body
@@ -111,7 +113,6 @@ lock
 map
 marshal_dump
 match
-media_type
 merge
 merge_defaults
 merge_options
@@ -130,6 +131,7 @@ none
 normalize_call
 options
 opts
+pack
 parse
 parse_body
 parser
@@ -189,6 +191,7 @@ unpack1
 uri
 url
 use_ssl
+userinfo
 val
 validate_options
 validated

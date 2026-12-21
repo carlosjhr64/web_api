@@ -141,11 +141,19 @@ class WebApiMethod::Request
 
   def prepare
     uri = URI.parse(@data_struct.url)
+    apply_userinfo(uri.userinfo)
     request_uri, payload = encode_request(uri)
     assign_uri(uri, request_uri, payload)
   end
 
   private
+
+  def apply_userinfo(userinfo)
+    return unless userinfo
+
+    creds = userinfo.include?(':') ? userinfo : "#{userinfo}:"
+    default_header('Authorization', "Basic #{[creds].pack('m0')}")
+  end
 
   def assign_uri(uri, request_uri, payload)
     @data_struct.scheme = uri.scheme
@@ -211,20 +219,20 @@ class WebApiMethod::Request
     dumper = @data_struct.dumper
     if dumper && dumper != :none
       if dumper == WebApi::DEFAULT_DUMPER
-        default_content_type('application/json')
+        default_header('Content-Type', 'application/json')
       end
       dumper.call(data)
     else
-      default_content_type('application/x-www-form-urlencoded')
+      default_header('Content-Type', 'application/x-www-form-urlencoded')
       query_string(data)
     end
   end
 
-  def default_content_type(media_type)
+  def default_header(name, value)
     header = @data_struct.header
-    return if header.keys.any? { it.to_s.casecmp?('content-type') }
+    return if header.keys.any? { it.to_s.casecmp?(name) }
 
-    header['Content-Type'] = media_type
+    header[name] = value
   end
 end
 
