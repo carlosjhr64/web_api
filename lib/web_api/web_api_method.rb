@@ -218,6 +218,7 @@ class WebApiMethod::Request
   def configure_http(http)
     if @timeout
       http.open_timeout = http.read_timeout = http.write_timeout = @timeout
+      http.max_retries = 0
     end
     return unless @data_struct.scheme == 'https'
 

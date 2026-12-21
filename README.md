@@ -54,7 +54,8 @@ keyword options:
 * `parser:` — callable, `Hash` keyed by `Content-Type`, or `:none` (default:
   lazy `JSON.parse`, `CSV.parse`, and `Nokogiri::HTML.parse`).
 * `verify_ssl:` — verify TLS certificates on `https` (default `true`).
-* `timeout:` — open/read/write timeout in seconds (default `nil`).
+* `timeout:` — open/read/write timeout in seconds with retries disabled
+  (default `nil`).
 
 Additional notes:
 

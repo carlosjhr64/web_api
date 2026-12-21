@@ -122,6 +122,7 @@ key
 keys
 lock
 match
+max_retries
 merge
 merge_defaults
 merge_options
