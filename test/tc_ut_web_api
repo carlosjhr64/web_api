@@ -163,9 +163,8 @@ class TestWebApi < Test::Unit::TestCase
     api.strict = false
     assert_respond_to api, :anything
     %i[to_ary to_hash to_path to_h to_c to_r deconstruct deconstruct_keys
-       coerce marshal_dump _dump validate_options].each do |name|
-      assert_not_respond_to api, name
-    end
+       coerce marshal_dump _dump encode_with init_with
+       validate_options].each { assert_not_respond_to api, it }
   end
 
   def test_dynamic_endpoint_predicate

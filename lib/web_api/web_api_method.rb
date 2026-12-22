@@ -246,6 +246,8 @@ class WebApiMethod::Request
 
   # :reek:UtilityFunction
   def append_query(uri, req_uri, payload)
+    return [req_uri, ''] if payload.empty?
+
     sep = uri.query ? '&' : '?'
     ["#{req_uri}#{sep}#{payload}", payload]
   end

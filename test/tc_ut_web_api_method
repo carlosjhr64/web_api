@@ -66,6 +66,8 @@ module WebApiMethodRequestTests
                  [req.scheme, req.host, req.port]
     assert_equal ['/items?page=1&q=a%20b%26c', 'q=a%20b%26c'],
                  [req.uri, req.payload]
+    empty = capture_run(build_method, '', data: { 'a' => [], 'b' => {} })
+    assert_equal ['/items', ''], [empty.uri, empty.payload]
   end
 
   def test_run_query_keys_arrays_and_hashes

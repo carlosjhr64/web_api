@@ -20,7 +20,10 @@ class WebApi
   }.freeze
 
   OPTION_KEYS = BASE_DEFAULTS.keys.freeze
-  PROTOCOL_METHOD_RE = /\A(?:to_|deconstruct|marshal_|_dump\z|_load\z|coerce\z)/
+  PROTOCOL_METHOD_RE = /\A(?:
+    to_|deconstruct|marshal_|
+    (?:_dump|_load|coerce|encode_with|init_with)\z
+  )/x
 
   # :reek:Attribute
   attr_accessor :strict
