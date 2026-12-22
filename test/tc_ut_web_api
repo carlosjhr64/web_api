@@ -123,7 +123,9 @@ module WebApiLayerTests
   end
 
   def test_initialize_unknown_keyword
-    assert_raise(ArgumentError) { WebApi.new(WebApiTestHelpers::BASE, bogus: 1) }
+    assert_raise(ArgumentError) do
+      WebApi.new(WebApiTestHelpers::BASE, bogus: 1)
+    end
   end
 end
 

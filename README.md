@@ -7,9 +7,9 @@
 ## DESCRIPTION:
 
 Lightweight Ruby client for HTTP APIs. Configure a base URL and shared
-defaults once, register endpoints with `#add` (or call them dynamically), and
-let `WebApi` handle request building and lazy response parsing for JSON, CSV,
-HTML, or plain text.
+defaults once, register endpoints with `#add` (or opt into dynamic calls),
+and let `WebApi` handle request building and lazy response parsing for JSON,
+CSV, HTML, or plain text.
 
 ## INSTALL:
 
@@ -39,22 +39,22 @@ client.items(data: { name: 'widget' })
 raw = client.items({ name: 'widget' }, dumper: :none, parser: :none)
 ```
 
-Requests are built in three layered steps — `WebApi.new`, `#add`, and
-`#<method>` — each accepting an optional path extension string plus shared
+Requests are built in three layered steps -- `WebApi.new`, `#add`, and
+`#<method>` -- each accepting an optional path extension string plus shared
 keyword options:
 
-* `type:` — HTTP verb symbol (default `:get`; supports `:get`, `:delete`,
+* `type:` - HTTP verb symbol (default `:get`; supports `:get`, `:delete`,
   `:head`, `:copy`, `:move`, `:options`, `:trace`, `:post`, `:put`, `:patch`,
   `:lock`, `:unlock`, `:mkcol`, `:propfind`, `:proppatch`).
-* `data:` — `Hash` of query or body parameters (merged across steps).
-* `header:` — `Hash` of HTTP headers (merged across steps).
-* `dumper:` — callable for body-bearing verbs (default: lazy `JSON.dump` with
+* `data:` - `Hash` of query or body parameters (merged across steps).
+* `header:` - `Hash` of HTTP headers (merged across steps).
+* `dumper:` - callable for body-bearing verbs (default: lazy `JSON.dump` with
   `application/json`; `:none` sends URL-encoded params with
   `application/x-www-form-urlencoded`).
-* `parser:` — callable, `Hash` keyed by `Content-Type`, or `:none` (default:
+* `parser:` - callable, `Hash` keyed by `Content-Type`, or `:none` (default:
   lazy `JSON.parse`, `CSV.parse`, and `Nokogiri::HTML.parse`).
-* `verify_ssl:` — verify TLS certificates on `https` (default `true`).
-* `timeout:` — open/read/write timeout in seconds with retries disabled
+* `verify_ssl:` - verify TLS certificates on `https` (default `true`).
+* `timeout:` - open/read/write timeout in seconds with retries disabled
   (default `nil`).
 
 Additional notes:

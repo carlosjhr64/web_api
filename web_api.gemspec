@@ -10,15 +10,15 @@ Gem::Specification.new do |s|
   ## DESCRIPTION ##
   s.summary  = <<~SUMMARY
     Lightweight Ruby client for HTTP APIs. Configure a base URL and shared
-    defaults once, register endpoints with `#add` (or call them dynamically), and
-    let `WebApi` handle request building and lazy response parsing for JSON, CSV,
-    HTML, or plain text.
+    defaults once, register endpoints with `#add` (or opt into dynamic calls),
+    and let `WebApi` handle request building and lazy response parsing for JSON,
+    CSV, HTML, or plain text.
   SUMMARY
   s.description = <<~DESCRIPTION
     Lightweight Ruby client for HTTP APIs. Configure a base URL and shared
-    defaults once, register endpoints with `#add` (or call them dynamically), and
-    let `WebApi` handle request building and lazy response parsing for JSON, CSV,
-    HTML, or plain text.
+    defaults once, register endpoints with `#add` (or opt into dynamic calls),
+    and let `WebApi` handle request building and lazy response parsing for JSON,
+    CSV, HTML, or plain text.
   DESCRIPTION
   ## FILES ##
   s.require_paths = ['lib']

@@ -62,13 +62,13 @@ end
 # Offline wire-level integration tests against a local loopback socket.
 class TestWire < Test::Unit::TestCase
   def test_wire_get_query_and_vnd_json
-    body = '{"msg":"café"}'.b
+    body = '{"msg":"café"}'.b # UTF-8
     resp = http_reply('200 OK', 'application/vnd.api+json; charset=utf-8', body)
     with_server(->(_) { resp }) do |srv, base|
       api = WebApi.new(base)
       api.add(:search)
       res = api.search(data: { 'a b' => '1', 'list' => [{ 'id' => 2 }] })
-      assert_equal({ 'msg' => 'café' }, res)
+      assert_equal({ 'msg' => 'café' }, res) # UTF-8
       assert_equal 'GET /v1/search?a%20b=1&list%5B%5D%5Bid%5D=2 HTTP/1.1',
                    srv.requests.first[:line]
     end
@@ -104,7 +104,7 @@ class TestWire < Test::Unit::TestCase
       api = WebApi.new(base)
       api.add(:limited)
       err = assert_raise(WebApiMethod::ResponseError) { api.limited }
-      assert_equal [429, 'café', Encoding::UTF_8, '30'],
+      assert_equal [429, 'café', Encoding::UTF_8, '30'], # UTF-8
                    [err.code, err.body, err.body.encoding,
                     err.response['retry-after']]
     end
