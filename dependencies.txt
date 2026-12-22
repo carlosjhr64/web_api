@@ -1,6 +1,6 @@
 ## runtime ##
 crstruct     2.0.261220
-csv          3.3.7
+csv          3.3.8
 nokogiri     1.19.7
 ## development ##
 colora       2.0.261215
