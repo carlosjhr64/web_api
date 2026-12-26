@@ -5,7 +5,7 @@ Gem::Specification.new do |s|
   s.homepage = 'https://github.com/carlosjhr64/web_api'
   s.author   = 'CarlosJHR64'
   s.email    = 'carlosjhr64@gmail.com'
-  s.date     = '2026-12-23'
+  s.date     = '2026-12-26'
   s.licenses = ['MIT']
   ## DESCRIPTION ##
   s.summary  = <<~SUMMARY
@@ -32,7 +32,7 @@ Gem::Specification.new do |s|
   ]
   ## REQUIREMENTS ##
   s.add_runtime_dependency 'crstruct', '~> 2.0', '>= 2.0.261220'
-  s.add_runtime_dependency 'csv', '~> 3.3', '>= 3.3.8'
-  s.add_runtime_dependency 'nokogiri', '~> 1.19', '>= 1.19.7'
+  s.add_runtime_dependency 'csv', '~> 3.4', '>= 3.4.0'
+  s.add_runtime_dependency 'nokogiri', '~> 1.20', '>= 1.20.0'
   s.required_ruby_version = '~> 4.0', '>= 4.0.0'
 end

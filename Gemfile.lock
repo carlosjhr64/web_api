@@ -24,7 +24,7 @@ GEM
     core_docs (0.9.13)
       yard (~> 0.9.11)
     crstruct (2.0.261220)
-    csv (3.3.8)
+    csv (3.4.0)
     cucumber (12.0.1)
       base64 (~> 0.2)
       builder (~> 3.2)
@@ -143,10 +143,10 @@ GEM
     neovim (0.10.0)
       msgpack (~> 1.1)
       multi_json (~> 1.0)
-    nokogiri (1.19.7)
+    nokogiri (1.20.0)
       mini_portile2 (~> 2.8.2)
       racc (~> 1.4)
-    nokogiri (1.19.7-x86_64-linux-gnu)
+    nokogiri (1.20.0-x86_64-linux-gnu)
       racc (~> 1.4)
     object_shadow (1.1.2)
     os (1.1.4)
@@ -163,11 +163,11 @@ GEM
     prism (2.3.0-x86_64-linux-gnu)
     racc (1.8.1)
     rainbow (3.1.1)
-    rbs (4.3.0)
+    rbs (4.4.0)
       logger
       prism (>= 1.6.0)
       tsort
-    rdoc (8.1.0)
+    rdoc (8.2.0)
       erb
       prism (>= 1.6.0)
       rbs (>= 4.0.0)
@@ -178,10 +178,10 @@ GEM
       parser (~> 3.3.0)
       rainbow (~> 3.0)
       rexml (~> 3.1)
-    regexp_parser (2.13.4)
+    regexp_parser (2.14.0)
     reline (0.8.0)
       io-console (~> 0.9)
-    rexml (3.5.1)
+    rexml (3.5.3)
     ripper-tags (1.0.2)
     rouge (5.1.0)
       strscan (~> 3.1)
@@ -206,7 +206,7 @@ GEM
     ruby_version (1.0.3)
     spoon (0.0.6)
       ffi
-    strscan (3.2.0)
+    strscan (3.2.1)
     sys-uname (1.5.1)
       ffi (~> 1.1)
       memoist3 (~> 1.0.0)
@@ -220,12 +220,13 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
-    wile (0.10.261215)
+    wile (0.11.261226)
       colora (~> 2.0, >= 2.0.261215)
       colorize (~> 1.1, >= 1.1.0)
       cucumber (~> 12.0, >= 12.0.1)
       help_parser (~> 10.0, >= 10.0.261206)
       parser (~> 3.3, >= 3.3.14)
+      prism (~> 2.3, >= 2.3.0)
       reek (~> 6.6, >= 6.6.0)
       ripper-tags (~> 1.0, >= 1.0.2)
       rubocop (~> 1.93, >= 1.93.0)
@@ -233,7 +234,7 @@ GEM
       tmuxinator (~> 3.4, >= 3.4.3)
     wirb (3.0.0)
       paint (>= 0.9, < 4.0)
-    yard (0.9.47)
+    yard (0.9.49)
     zeitwerk (2.8.3)
 
 PLATFORMS
@@ -257,4 +258,4 @@ DEPENDENCIES
   wile
 
 BUNDLED WITH
-  4.1.2
+  4.1.4
